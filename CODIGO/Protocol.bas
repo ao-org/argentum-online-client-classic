@@ -2292,6 +2292,7 @@ Private Sub HandleCharacterCreate()
         .banderaIndex = Reader.ReadInt8()
         .NpcNumber = Reader.ReadInt16()
         .clan_alineacion = reader.ReadInt8()
+        .StreamerFlags = Reader.ReadInt8()
         .AnimAtaque1 = NpcData(.NpcNumber).LandAttackAnimation
         .BodyOnLand = NpcData(.NpcNumber).Body
         .BodyIdle = NpcData(.NpcNumber).BodyIdle
