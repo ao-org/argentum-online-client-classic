@@ -347,6 +347,18 @@ WriteTalk_Err:
     '</EhFooter>
 End Sub
 
+Public Sub WriteStreamerCommand(ByVal command As String)
+    On Error GoTo WriteStreamerCommand_Err
+    Call Writer.WriteInt16(ClientPacketID.eStreamerCommand)
+    Call Writer.WriteString8(command)
+    Call modNetwork.send(Writer)
+    Exit Sub
+
+WriteStreamerCommand_Err:
+    Call Writer.Clear
+    Call RegistrarError(Err.Number, Err.Description, "Argentum20.Protocol_Writes.WriteStreamerCommand", Erl)
+End Sub
+
 ''
 ' Writes the "Yell" message to the outgoing data buffer.
 '

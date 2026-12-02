@@ -152,6 +152,8 @@ Public Function HandleIncomingData(ByVal message As Network.Reader) As Boolean
                 Call HandleMostrarCuenta
             Case ServerPacketID.eCharacterCreate
                 Call HandleCharacterCreate
+            Case ServerPacketID.eStreamerBadge
+                Call HandleStreamerBadge
             Case ServerPacketID.eUpdateFlag
                 Call HandleUpdateFlag
             Case ServerPacketID.eCharacterRemove
@@ -2208,6 +2210,7 @@ Private Sub HandleCharacterCreate()
     Cart = Reader.ReadInt16()
     Backpack = Reader.ReadInt16()
     With charlist(charindex)
+        .StreamerFlags = 0
         Dim loopC, Fx As Integer
         Fx = Reader.ReadInt16
         loopC = Reader.ReadInt16
@@ -2358,6 +2361,27 @@ Private Sub HandleCharacterCreate()
     Exit Sub
 errhandler:
     Call RegistrarError(Err.Number, Err.Description, "Protocol.HandleCharacterCreate", Erl)
+End Sub
+
+Private Sub HandleStreamerBadge()
+    On Error GoTo HandleStreamerBadge_Err
+
+    Dim charindex As Integer
+    Dim streamerFlags As Byte
+
+    charindex = Reader.ReadInt16()
+    streamerFlags = Reader.ReadInt8()
+
+    If charindex < LBound(charlist) Or charindex > UBound(charlist) Then
+        Call RegistrarError(vbObjectError + 2200, "Invalid character index in streamer badge packet: " & CStr(charindex), "Protocol.HandleStreamerBadge", Erl)
+        Exit Sub
+    End If
+
+    charlist(charindex).StreamerFlags = streamerFlags
+    Exit Sub
+
+HandleStreamerBadge_Err:
+    Call RegistrarError(Err.Number, Err.Description, "Protocol.HandleStreamerBadge", Erl)
 End Sub
 
 Private Sub HandleUpdateFlag()

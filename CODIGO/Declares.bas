@@ -16,6 +16,9 @@ Attribute VB_Name = "Mod_Declaraciones"
 '
 '
 Option Explicit
+Public Const STREAMER_BADGE_TWITCH As Byte = 1
+Public Const STREAMER_BADGE_KICK As Byte = 2
+
 Public langPrefix       As String
 Public SeguroGame       As Boolean
 Public SeguroParty      As Boolean

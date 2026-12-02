@@ -285,6 +285,7 @@ Public Type Char
     clan_nivel As Byte
     clan_alineacion As eClanType
     tipoUsuario As eTipoUsuario
+    StreamerFlags As Byte
     Team As Byte
     banderaIndex As Byte
     NpcNumber As Integer

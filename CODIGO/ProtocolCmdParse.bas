@@ -102,6 +102,8 @@ Public Sub ParseUserCommand(ByVal RawCommand As String)
     If Left$(Comando, 1) = "/" Then
         ' Comando normal
         Select Case Comando
+            Case "/STREAMER"
+                Call WriteStreamerCommand(ArgumentosRaw)
             Case "/SEG"
                 Call WriteSafeToggle
             Case "/ONLINE"
