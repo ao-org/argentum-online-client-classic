@@ -9,17 +9,14 @@ Private map_letter_grh_next   As Long
 Private map_letter_a          As Single
 Private map_letter_fadestatus As Byte
 
-Private Sub RenderStreamerBadges(ByVal streamerFlags As Byte, ByVal posX As Single, ByVal posY As Single)
+Private Sub RenderStreamerBadges(ByVal streamerFlags As Byte, ByVal posX As Integer, ByVal posY As Integer)
     On Error GoTo RenderStreamerBadges_Err
 
     Dim badgeColor As Long
-    Dim textColor(0 To 3) As Long
+    Dim textColor(0 To 3) As RGBA
     Dim offsetX As Integer
 
-    textColor(0) = D3DColorXRGB(255, 255, 255)
-    textColor(1) = textColor(0)
-    textColor(2) = textColor(0)
-    textColor(3) = textColor(0)
+    Call RGBAList(textColor, 255, 255, 255)
 
     If (streamerFlags And STREAMER_BADGE_TWITCH) <> 0 Then
         badgeColor = D3DColorXRGB(145, 70, 255)
@@ -1649,7 +1646,7 @@ Private Sub Char_Render(ByVal charindex As Long, ByVal PixelOffsetX As Integer, 
 
                         If .StreamerFlags <> 0 Then
                             line = Left$(.nombre, Pos - 2)
-                            Call RenderStreamerBadges(.StreamerFlags, PixelOffsetX + 17 + CInt(Engine_Text_Width(line, 1) / 2), PixelOffsetY + 10 + OffsetYname)
+                            Call RenderStreamerBadges(.StreamerFlags, PixelOffsetX + 17 + CInt(Engine_Text_Width(line, 1) / 2), PixelOffsetY + 30 + OffsetYname - Engine_Text_Height(line, True))
                         End If
 
                     End If
@@ -1760,7 +1757,7 @@ Private Sub Char_Render(ByVal charindex As Long, ByVal PixelOffsetX As Integer, 
 
                     If .StreamerFlags <> 0 Then
                         line = Left$(.nombre, Pos - 2)
-                        Call RenderStreamerBadges(.StreamerFlags, PixelOffsetX + 17 + CInt(Engine_Text_Width(line, 1) / 2), PixelOffsetY + 10 + OffsetYname)
+                        Call RenderStreamerBadges(.StreamerFlags, PixelOffsetX + 17 + CInt(Engine_Text_Width(line, 1) / 2), PixelOffsetY + 30 + OffsetYname - Engine_Text_Height(line, True))
                     End If
 
                 Else
