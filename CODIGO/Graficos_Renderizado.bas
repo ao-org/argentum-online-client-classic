@@ -9,34 +9,6 @@ Private map_letter_grh_next   As Long
 Private map_letter_a          As Single
 Private map_letter_fadestatus As Byte
 
-Private Sub RenderStreamerBadges(ByVal streamerFlags As Byte, ByVal posX As Integer, ByVal posY As Integer)
-    On Error GoTo RenderStreamerBadges_Err
-
-    Dim badgeColor As RGBA
-    Dim textColor(0 To 3) As RGBA
-    Dim offsetX As Integer
-
-    Call RGBAList(textColor, 255, 255, 255)
-
-    If (streamerFlags And STREAMER_BADGE_TWITCH) <> 0 Then
-        badgeColor = RGBA_From_Comp(145, 70, 255)
-        Call Engine_Draw_Box(posX + offsetX, posY, 10, 10, badgeColor)
-        Call Engine_Text_Render("T", posX + offsetX + 2, posY - 1, textColor, 1, True)
-        offsetX = offsetX + 12
-    End If
-
-    If (streamerFlags And STREAMER_BADGE_KICK) <> 0 Then
-        badgeColor = RGBA_From_Comp(83, 252, 24)
-        Call Engine_Draw_Box(posX + offsetX, posY, 10, 10, badgeColor)
-        Call Engine_Text_Render("K", posX + offsetX + 2, posY - 1, textColor, 1, True)
-    End If
-
-    Exit Sub
-
-RenderStreamerBadges_Err:
-    Call RegistrarError(Err.Number, Err.Description, "Graficos_Renderizado.RenderStreamerBadges", Erl)
-End Sub
-
 Public Sub render()
 
     '*****************************************************
@@ -1644,11 +1616,6 @@ Private Sub Char_Render(ByVal charindex As Long, ByVal PixelOffsetX As Integer, 
 
                         End If
 
-                        If .StreamerFlags <> 0 Then
-                            line = Left$(.nombre, Pos - 2)
-                            Call RenderStreamerBadges(.StreamerFlags, PixelOffsetX + 17 + CInt(Engine_Text_Width(line, 1) / 2), PixelOffsetY + 30 + OffsetYname - Engine_Text_Height(line, True))
-                        End If
-
                     End If
 
                 End If
@@ -1753,11 +1720,6 @@ Private Sub Char_Render(ByVal charindex As Long, ByVal PixelOffsetX As Integer, 
                         line = Left$(.nombre, Pos - 2)
                         Grh_Render Estrella, PixelOffsetX + 7 + CInt(Engine_Text_Width(line, 1) / 2), PixelOffsetY + 10 + OffsetYname, colorCorazon, True, True, False
 
-                    End If
-
-                    If .StreamerFlags <> 0 Then
-                        line = Left$(.nombre, Pos - 2)
-                        Call RenderStreamerBadges(.StreamerFlags, PixelOffsetX + 17 + CInt(Engine_Text_Width(line, 1) / 2), PixelOffsetY + 30 + OffsetYname - Engine_Text_Height(line, True))
                     End If
 
                 Else

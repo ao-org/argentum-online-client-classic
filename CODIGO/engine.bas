@@ -1332,6 +1332,34 @@ Char_TextRender_Err:
     Resume Next
 End Sub
 
+Private Sub RenderStreamerBadges(ByVal streamerFlags As Byte, ByVal posX As Integer, ByVal posY As Integer, ByVal alpha As Byte)
+    On Error GoTo RenderStreamerBadges_Err
+
+    Dim badgeColor As RGBA
+    Dim textColor(0 To 3) As RGBA
+    Dim offsetX As Integer
+
+    Call RGBAList(textColor, 255, 255, 255, alpha)
+
+    If (streamerFlags And STREAMER_BADGE_TWITCH) <> 0 Then
+        badgeColor = RGBA_From_Comp(145, 70, 255, alpha)
+        Call Engine_Draw_Box(posX + offsetX, posY, 10, 10, badgeColor)
+        Call Engine_Text_Render("T", posX + offsetX + 2, posY - 1, textColor, 1, False, 0, alpha)
+        offsetX = offsetX + 12
+    End If
+
+    If (streamerFlags And STREAMER_BADGE_KICK) <> 0 Then
+        badgeColor = RGBA_From_Comp(83, 252, 24, alpha)
+        Call Engine_Draw_Box(posX + offsetX, posY, 10, 10, badgeColor)
+        Call Engine_Text_Render("K", posX + offsetX + 2, posY - 1, textColor, 1, False, 0, alpha)
+    End If
+
+    Exit Sub
+
+RenderStreamerBadges_Err:
+    Call RegistrarError(Err.Number, Err.Description, "engine.RenderStreamerBadges", Erl)
+End Sub
+
 Sub Char_Render(ByVal charindex As Long, ByVal PixelOffsetX As Integer, ByVal PixelOffsetY As Integer, ByVal x As Byte, ByVal y As Byte)
     On Error GoTo Char_Render_Err
     'Draw char's to screen without offcentering them
@@ -1353,6 +1381,7 @@ Sub Char_Render(ByVal charindex As Long, ByVal PixelOffsetX As Integer, ByVal Pi
     Dim TempGrh          As Grh
     Dim terrainHeight    As Integer
     Dim visibleNames     As Boolean
+    Dim nameWidth        As Integer
     With charlist(charindex)
         If .Heading = 0 Then Exit Sub
         ' --- ESTADO IDLE AL COMIENZO DEL FRAME ---
@@ -1823,8 +1852,14 @@ Sub Char_Render(ByVal charindex As Long, ByVal PixelOffsetX As Integer, ByVal Pi
                 If .Team > 0 Then
                     Call RGBAList(NameColor, TeamColors(.Team).r, TeamColors(.Team).G, TeamColors(.Team).b, TeamColors(.Team).a)
                 End If
-                Engine_Text_Render line, PixelOffsetX + 16 - CInt(Engine_Text_Width(line, True) / 2) + .Body.BodyOffset.x, PixelOffsetY + .Body.BodyOffset.y + 30 + OffsetYname - _
+                nameWidth = Engine_Text_Width(line, True)
+                Engine_Text_Render line, PixelOffsetX + 16 - CInt(nameWidth / 2) + .Body.BodyOffset.x, PixelOffsetY + .Body.BodyOffset.y + 30 + OffsetYname - _
                         Engine_Text_Height(line, True), NameColor, 1, False, 0, IIf(.Invisible, 160, 255)
+                If .StreamerFlags <> 0 Then
+                    Call RenderStreamerBadges(.StreamerFlags, _
+                            PixelOffsetX + 16 - CInt(nameWidth / 2) + .Body.BodyOffset.x + nameWidth + 3, _
+                            PixelOffsetY + .Body.BodyOffset.y + 30 + OffsetYname - Engine_Text_Height(line, True), IIf(.Invisible, 160, 255))
+                End If
                 'Clan
                 If .priv = 2 Or .priv = 3 Or .priv = 4 Then
                     line = "<Game Master>"

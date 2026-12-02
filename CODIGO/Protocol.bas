@@ -562,6 +562,7 @@ Private Sub HandleLogged()
     LegionarySecureX = True
     Call ResetAllCd
     Call SetConnected
+    Call Protocol_Writes.WriteHooClientCapabilities
     Exit Sub
 HandleLogged_Err:
     Call RegistrarError(Err.Number, Err.Description, "Protocol.HandleLogged", Erl)
@@ -2292,7 +2293,6 @@ Private Sub HandleCharacterCreate()
         .banderaIndex = Reader.ReadInt8()
         .NpcNumber = Reader.ReadInt16()
         .clan_alineacion = reader.ReadInt8()
-        .StreamerFlags = Reader.ReadInt8()
         .AnimAtaque1 = NpcData(.NpcNumber).LandAttackAnimation
         .BodyOnLand = NpcData(.NpcNumber).Body
         .BodyIdle = NpcData(.NpcNumber).BodyIdle

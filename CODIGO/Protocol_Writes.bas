@@ -62,6 +62,20 @@ Public Sub Clear()
     Call Writer.Clear
 End Sub
 
+Public Sub WriteHooClientCapabilities()
+    On Error GoTo WriteHooClientCapabilities_Err
+
+    Call Writer.WriteInt16(ClientPacketID.eHooClientCapabilities)
+    Call Writer.WriteInt8(HOO_CAP_PROTOCOL_VERSION)
+    Call Writer.WriteInt32(HOO_CAP_STREAMER_BADGES_V1)
+    Call modNetwork.send(Writer)
+    Exit Sub
+
+WriteHooClientCapabilities_Err:
+    Call Writer.Clear
+    Call RegistrarError(Err.Number, Err.Description, "Protocol_Writes.WriteHooClientCapabilities", Erl)
+End Sub
+
 Public Sub ResetActionRateLimiter()
     On Error GoTo ResetActionRateLimiter_Err
 

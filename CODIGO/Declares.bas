@@ -18,6 +18,8 @@ Attribute VB_Name = "Mod_Declaraciones"
 Option Explicit
 Public Const STREAMER_BADGE_TWITCH As Byte = 1
 Public Const STREAMER_BADGE_KICK As Byte = 2
+Public Const HOO_CAP_PROTOCOL_VERSION As Byte = 1
+Public Const HOO_CAP_STREAMER_BADGES_V1 As Long = &H10&
 
 Public langPrefix       As String
 Public SeguroGame       As Boolean
