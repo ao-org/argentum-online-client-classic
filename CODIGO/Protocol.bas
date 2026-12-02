@@ -42,6 +42,11 @@ Private Const INDICE_COLOR_CONSEJO   As Byte = 22
 Private Const INDICE_COLOR_CRIMINAL  As Byte = 23
 Private Const INDICE_COLOR_CAOS      As Byte = 24
 Private Const INDICE_COLOR_CONCILIO  As Byte = 25
+Private Const MSG_LOOK_AT_CHARACTER As Integer = 1105
+Private Const STREAMER_TWITCH_URL_PREFIX As String = "https://twitch.tv/"
+Private Const STREAMER_KICK_URL_PREFIX As String = "https://kick.com/"
+Private Const STREAMER_TWITCH_LINK_COLOR As Long = &HFF4691
+Private Const STREAMER_KICK_LINK_COLOR As Long = &H18FC53
 
 Private Const SEPARATOR As String * 1 = vbNullChar
 Private LastPacket      As Byte
@@ -1970,6 +1975,8 @@ Private Sub HandleLocaleMsg()
     Dim G         As Byte
     Dim B         As Byte
     Dim id        As Integer
+    Dim messageText As String
+    Dim messageStart As Long
     id = Reader.ReadInt16()
     chat = Reader.ReadString8()
     FontIndex = Reader.ReadInt8()
@@ -1994,15 +2001,90 @@ Private Sub HandleLocaleMsg()
         Else
             B = val(str)
         End If
-        Call AddtoRichTextBox(frmMain.RecTxt, Left$(chat, InStr(1, chat, "~") - 1), R, G, B, val(ReadField(5, chat, 126)) <> 0, val(ReadField(6, chat, 126)) <> 0, False, Channel)
+        messageText = Left$(chat, InStr(1, chat, "~") - 1)
+        Call AddtoRichTextBox(frmMain.RecTxt, messageText, R, G, B, val(ReadField(5, chat, 126)) <> 0, val(ReadField(6, chat, 126)) <> 0, False, Channel)
     Else
+        messageText = chat
         With FontTypes(FontIndex)
-            Call AddtoRichTextBox(frmMain.RecTxt, chat, .red, .green, .blue, .bold, .italic, False, Channel)
+            Call AddtoRichTextBox(frmMain.RecTxt, messageText, .red, .green, .blue, .bold, .italic, False, Channel)
         End With
+    End If
+    If id = MSG_LOOK_AT_CHARACTER Then
+        messageStart = Len(frmMain.RecTxt.Text) - Len(messageText)
+        Call ColorStreamerLinksInConsole(messageText, messageStart)
     End If
     Exit Sub
 errhandler:
     Call RegistrarError(Err.Number, Err.Description, "Protocol.HandleLocaleMsg", Erl)
+End Sub
+
+Private Sub ColorStreamerLinksInConsole(ByVal messageText As String, ByVal messageStart As Long)
+    On Error GoTo ColorStreamerLinksInConsole_Err
+
+    Dim textBox As RichTextBox
+    Dim currentPosition As Long
+    Dim twitchPosition As Long
+    Dim kickPosition As Long
+    Dim linkPosition As Long
+    Dim linkEnd As Long
+    Dim linkLength As Long
+    Dim linkColor As Long
+    Dim linkCharacter As String
+    Dim scrollInfo As SCROLLINFO
+    Dim preserveScroll As Boolean
+
+    If InStr(1, messageText, STREAMER_TWITCH_URL_PREFIX, vbTextCompare) = 0 And _
+       InStr(1, messageText, STREAMER_KICK_URL_PREFIX, vbTextCompare) = 0 Then Exit Sub
+
+    Set textBox = frmMain.RecTxt
+    scrollInfo.cbSize = Len(scrollInfo)
+    scrollInfo.fMask = SIF_TRACKPOS Or SIF_RANGE Or SIF_PAGE
+    Call GetScrollInfo(textBox.hWnd, SB_VERT, scrollInfo)
+    preserveScroll = ((scrollInfo.nMax - scrollInfo.nPage) > scrollInfo.nTrackPos) And scrollInfo.nPage > 0
+
+    currentPosition = 1
+    Do
+        twitchPosition = InStr(currentPosition, messageText, STREAMER_TWITCH_URL_PREFIX, vbTextCompare)
+        kickPosition = InStr(currentPosition, messageText, STREAMER_KICK_URL_PREFIX, vbTextCompare)
+        If twitchPosition = 0 And kickPosition = 0 Then Exit Do
+
+        If twitchPosition > 0 And (kickPosition = 0 Or twitchPosition < kickPosition) Then
+            linkPosition = twitchPosition
+            linkEnd = twitchPosition + Len(STREAMER_TWITCH_URL_PREFIX)
+            linkColor = STREAMER_TWITCH_LINK_COLOR
+        Else
+            linkPosition = kickPosition
+            linkEnd = kickPosition + Len(STREAMER_KICK_URL_PREFIX)
+            linkColor = STREAMER_KICK_LINK_COLOR
+        End If
+
+        Do While linkEnd <= Len(messageText)
+            linkCharacter = Mid$(messageText, linkEnd, 1)
+            Select Case linkCharacter
+                Case " ", vbTab, vbCr, vbLf, "|", "<", ">"
+                    Exit Do
+            End Select
+            linkEnd = linkEnd + 1
+        Loop
+
+        linkLength = linkEnd - linkPosition
+        If linkLength > 0 Then
+            textBox.SelStart = messageStart + linkPosition - 1
+            textBox.SelLength = linkLength
+            textBox.SelColor = linkColor
+        End If
+        currentPosition = linkEnd
+    Loop
+
+    textBox.SelStart = Len(textBox.Text)
+    textBox.SelLength = 0
+    If preserveScroll Then
+        Call Mod_General.SendMessage(textBox.hWnd, WM_VSCROLL, SB_THUMBPOSITION + &H10000 * scrollInfo.nTrackPos, Nothing)
+    End If
+    Exit Sub
+
+ColorStreamerLinksInConsole_Err:
+    Call RegistrarError(Err.Number, Err.Description, "Protocol.ColorStreamerLinksInConsole", Erl)
 End Sub
 
 Private Sub HandleGuildChat()
