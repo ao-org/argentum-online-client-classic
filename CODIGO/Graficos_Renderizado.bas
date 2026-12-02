@@ -12,22 +12,22 @@ Private map_letter_fadestatus As Byte
 Private Sub RenderStreamerBadges(ByVal streamerFlags As Byte, ByVal posX As Integer, ByVal posY As Integer)
     On Error GoTo RenderStreamerBadges_Err
 
-    Dim badgeColor As Long
+    Dim badgeColor As RGBA
     Dim textColor(0 To 3) As RGBA
     Dim offsetX As Integer
 
     Call RGBAList(textColor, 255, 255, 255)
 
     If (streamerFlags And STREAMER_BADGE_TWITCH) <> 0 Then
-        badgeColor = D3DColorXRGB(145, 70, 255)
-        Call Draw_FilledBox(posX + offsetX, posY, 10, 10, badgeColor, badgeColor)
+        badgeColor = RGBA_From_Comp(145, 70, 255)
+        Call Engine_Draw_Box(posX + offsetX, posY, 10, 10, badgeColor)
         Call Engine_Text_Render("T", posX + offsetX + 2, posY - 1, textColor, 1, True)
         offsetX = offsetX + 12
     End If
 
     If (streamerFlags And STREAMER_BADGE_KICK) <> 0 Then
-        badgeColor = D3DColorXRGB(83, 252, 24)
-        Call Draw_FilledBox(posX + offsetX, posY, 10, 10, badgeColor, badgeColor)
+        badgeColor = RGBA_From_Comp(83, 252, 24)
+        Call Engine_Draw_Box(posX + offsetX, posY, 10, 10, badgeColor)
         Call Engine_Text_Render("K", posX + offsetX + 2, posY - 1, textColor, 1, True)
     End If
 
