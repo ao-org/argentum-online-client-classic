@@ -5816,6 +5816,9 @@ End Sub
 
 Public Sub HandleShopPjsInit()
     On Error GoTo HandleShopPjsInit_Err
+    Dim PublishCost As Long
+    PublishCost = reader.ReadInt32()
+    Call frmShopPjsAO20.SetPublishCost(PublishCost)
     frmShopPjsAO20.Show , GetGameplayForm()
     Exit Sub
 HandleShopPjsInit_Err:
