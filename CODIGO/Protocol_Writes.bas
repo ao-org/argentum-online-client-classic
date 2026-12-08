@@ -770,6 +770,11 @@ Public Sub WriteDrop(ByVal Slot As Byte, ByVal Amount As Long)
     '<EhHeader>
     On Error GoTo WriteDrop_Err
     '</EhHeader>
+    If Slot <> FLAGORO And Slot > 0 Then
+        If frmMain.Inventario.ObjType(Slot) = eObjType.otBarcos Then
+            Call ShowConsoleMsg(JsonLanguage.Item("MENSAJE_ADVERTENCIA_TIRAR_BARCA"), 255, 200, 0, True)
+        End If
+    End If
     Call Writer.WriteInt16(ClientPacketID.eDrop)
     Call Writer.WriteInt8(Slot)
     Call Writer.WriteInt32(Amount)

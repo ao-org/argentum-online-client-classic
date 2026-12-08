@@ -91,6 +91,7 @@
     "MENSAJE_QUEJA_HACIA_MIEMBRO_DEL_STAFF": "If your complaint is against a staff member, please indicate to whom it refers and the reasons, providing as many details as possible.",
     "MENSAJE_NO_PODES_AGARRAR_OBJETOS_MIENTRAS_COMERCIAS": "You cannot pick up items while trading.",
     "MENSAJE_NO_PODES_TIRAR_OBJETOS_MIENTRAS_COMERCIAS": "You cannot drop items while trading.",
+    "MENSAJE_ADVERTENCIA_TIRAR_BARCA": "Warning: you are dropping a boat. This item is required for sailing.",
     "MENSAJE_DESACTIVAR_SEGURO_CON_SEG": "To deactivate the lock, type /SEG or use the button in the MENU tab in the bottom right corner.",
     "MENSAJE_PEZ_ROMPIO_LINEA_PESCA": "The fish broke your fishing line.",
     "MENSAJE_NO_TIENE_CREDITOS_SUFICIENTES": "You don't have enough credits to buy that item. You can upgrade your subscription at the following link: https://www.patreon.com/nolandstudios/membership",

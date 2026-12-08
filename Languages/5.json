@@ -91,6 +91,7 @@
   "MENSAJE_QUEJA_HACIA_MIEMBRO_DEL_STAFF": "Nel caso di un reclamo nei confronti di un membro dello staff, indica a chi è riferito il reclamo e i motivi, lasciando tutti i dettagli possibili.",
   "MENSAJE_NO_PODES_AGARRAR_OBJETOS_MIENTRAS_COMERCIAS": "Non puoi raccogliere oggetti mentre commerci.",
   "MENSAJE_NO_PODES_TIRAR_OBJETOS_MIENTRAS_COMERCIAS": "Non puoi buttare oggetti mentre commerci.",
+  "MENSAJE_ADVERTENCIA_TIRAR_BARCA": "Attenzione: stai gettando una barca. Questo oggetto e necessario per navigare.",
   "MENSAJE_DESACTIVAR_SEGURO_CON_SEG": "Per disattivare l'assicurazione, scrivi /SEG o usa il pulsante nella scheda MENU nell'angolo in basso a destra.",
   "MENSAJE_PEZ_ROMPIO_LINEA_PESCA": "Il pesce ha rotto la tua lenza.",
   "MENSAJE_NO_TIENE_CREDITOS_SUFICIENTES": "Non hai abbastanza crediti per acquistare quell'elemento. Puoi migliorare il tuo abbonamento al seguente link: https://www.patreon.com/nolandstudios/membership",

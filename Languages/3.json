@@ -91,6 +91,7 @@
   "MENSAJE_QUEJA_HACIA_MIEMBRO_DEL_STAFF": "Em caso de ser uma queixa contra um membro da equipe, indique a quem está referida a queixa e os motivos, deixando todos os detalhes possíveis.",
   "MENSAJE_NO_PODES_AGARRAR_OBJETOS_MIENTRAS_COMERCIAS": "Você não pode pegar objetos enquanto comercia.",
   "MENSAJE_NO_PODES_TIRAR_OBJETOS_MIENTRAS_COMERCIAS": "Você não pode jogar objetos enquanto comercia.",
+  "MENSAJE_ADVERTENCIA_TIRAR_BARCA": "Atencao: voce esta jogando um barco fora. Este objeto e necessario para navegar.",
   "MENSAJE_DESACTIVAR_SEGURO_CON_SEG": "Para desativar o seguro, escreva /SEG ou use o botão na aba MENU no canto inferior direito.",
   "MENSAJE_PEZ_ROMPIO_LINEA_PESCA": "O peixe rompeu sua linha de pesca.",
   "MENSAJE_NO_TIENE_CREDITOS_SUFICIENTES": "Você não tem créditos suficientes para comprar esse elemento. Você pode melhorar sua assinatura no seguinte link: https://www.patreon.com/nolandstudios/membership",
