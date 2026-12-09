@@ -642,6 +642,7 @@ Sub IniciarCrearPj()
     MiCabeza = val(frmCrearPersonaje.Cabeza.List(1))
     Call DibujarCPJ(MiCabeza, 3)
     CPHead = MiCabeza
+    Call ao20audio.PlayCharacterCreationMusic
     Exit Sub
 IniciarCrearPj_Err:
     Call RegistrarError(Err.Number, Err.Description, "ModUtils.IniciarCrearPj", Erl)
@@ -678,7 +679,7 @@ Sub General_Set_Connect()
     ParticleLluviaDorada = Graficos_Particulas.General_Particle_Create(208, -1, -1)
     
     
-    Call PlayRandomOggSong(20)
+    Call ao20audio.PlayLoginMusic
     
     mFadingMusicMod = 0
     
@@ -1906,6 +1907,22 @@ On Error GoTo SkillsNamesToTxtParser_Err
 SkillsNamesToTxtParser_Err:
     Call RegistrarError(Err.Number, Err.Description, "ModUtils.SkillsNamesToTxtParser", Erl)
     Resume Next
+End Function
+
+Public Function BuildSkillUpText(ByVal chat As String) As String
+    On Error GoTo BuildSkillUpText_Err
+    Dim skillText  As String
+    Dim skillIndex As Integer
+    BuildSkillUpText = chat
+    If Left$(chat, Len(SKILL_UP_TEXT_PREFIX)) <> SKILL_UP_TEXT_PREFIX Then Exit Function
+    skillText = mid$(chat, Len(SKILL_UP_TEXT_PREFIX) + 1)
+    If Not IsNumeric(skillText) Then Exit Function
+    skillIndex = CInt(skillText)
+    If skillIndex < 1 Or skillIndex > NUMSKILLS Then Exit Function
+    BuildSkillUpText = "+1 " & SkillsNames(skillIndex)
+    Exit Function
+BuildSkillUpText_Err:
+    Call RegistrarError(Err.Number, Err.Description, "ModUtils.BuildSkillUpText", Erl)
 End Function
 
 Public Function ClassesToTxtParser(ByRef Fields() As String)

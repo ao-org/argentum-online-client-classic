@@ -1757,7 +1757,7 @@ Private Sub HandleTextOverChar()
     Dim chat      As String
     Dim charindex As Integer
     Dim color     As Long
-    chat = Reader.ReadString8()
+    chat = BuildSkillUpText(reader.ReadString8())
     charindex = Reader.ReadInt16()
     color = Reader.ReadInt32()
     Call SetCharacterDialogFx(charindex, chat, RGBA_From_vbColor(color))
@@ -2114,6 +2114,7 @@ Private Sub HandleMostrarCuenta()
     AlphaNiebla = 30
     frmConnect.visible = True
     g_game_state.State = e_state_account_screen
+    Call ao20audio.PlayLoginMusic
     SugerenciaAMostrar = RandomNumber(1, NumSug)
     Call Graficos_Particulas.Particle_Group_Remove_All
     Call Graficos_Particulas.Engine_Select_Particle_Set(203)
@@ -2168,8 +2169,8 @@ Private Sub HandleUserCharIndexInServer()
         Call frmMain.SetCoordColor(RGB(170, 0, 0))
     End If
     Call UpdateMapPos
-    Call PlayCurrentMapMusic
     g_game_state.state = e_state_gameplay_screen
+    Call PlayCurrentMapMusic
     Exit Sub
 HandleUserCharIndexInServer_Err:
     Call RegistrarError(Err.Number, Err.Description, "Protocol.HandleUserCharIndexInServer", Erl)
@@ -2691,18 +2692,7 @@ Private Sub HandleObjectCreate()
     MapData(x, y).OBJInfo.Amount = Amount
     MapData(x, y).OBJInfo.ElementalTags = ElementalTags
     Call InitGrh(MapData(x, y).ObjGrh, MapData(x, y).ObjGrh.GrhIndex)
-    If ObjData(ObjIndex).CreaLuz <> "" Then
-        Call Long_2_RGBA(color, val(ReadField(2, ObjData(ObjIndex).CreaLuz, Asc(":"))))
-        Rango = val(ReadField(1, ObjData(ObjIndex).CreaLuz, Asc(":")))
-        MapData(x, y).luz.color = color
-        MapData(x, y).luz.Rango = Rango
-        If Rango < 100 Then
-            id = x & y
-            LucesCuadradas.Light_Create x, y, color, Rango, id
-        Else
-            LucesRedondas.Create_Light_To_Map x, y, color, Rango - 99
-        End If
-    End If
+    Call AddObjectFloorLight(x, y, ObjIndex)
     If ObjData(ObjIndex).CreaParticulaPiso <> 0 Then
         Call Graficos_Particulas.EnsureFloorParticle(ObjData(ObjIndex).CreaParticulaPiso, x, y)
     End If
@@ -2735,11 +2725,7 @@ Private Sub HandleObjectDelete()
     x = Reader.ReadInt8()
     y = Reader.ReadInt8()
     If ObjData(MapData(x, y).OBJInfo.ObjIndex).CreaLuz <> "" Then
-        id = LucesCuadradas.Light_Find(x & y)
-        LucesCuadradas.Light_Remove id
-        MapData(x, y).luz.color = COLOR_EMPTY
-        MapData(x, y).luz.Rango = 0
-        ' LucesCuadradas.Light_Render_All
+        Call RemoveFloorLight(x, y)
     End If
     If ObjData(MapData(x, y).OBJInfo.ObjIndex).CreaParticulaPiso <> 0 Then
         Call Graficos_Particulas.Particle_Group_Remove(MapData(x, y).particle_group)
@@ -4879,28 +4865,11 @@ Private Sub HandleLightToFloor()
     color = Reader.ReadInt32()
     Rango = Reader.ReadInt8()
     Call Long_2_RGBA(color_value, color)
-    Dim id  As Long
-    Dim id2 As Long
     If color = 0 Then
-        If MapData(x, y).luz.Rango > 100 Then
-            LucesRedondas.Delete_Light_To_Map x, y
-            Exit Sub
-        Else
-            id = LucesCuadradas.Light_Find(x & y)
-            LucesCuadradas.Light_Remove id
-            MapData(x, y).luz.color = COLOR_EMPTY
-            MapData(x, y).luz.Rango = 0
-            Exit Sub
-        End If
+        Call RemoveFloorLight(x, y)
+        Exit Sub
     End If
-    MapData(x, y).luz.color = color_value
-    MapData(x, y).luz.Rango = Rango
-    If Rango < 100 Then
-        id = x & y
-        LucesCuadradas.Light_Create x, y, color_value, Rango, id
-    Else
-        LucesRedondas.Create_Light_To_Map x, y, color_value, Rango - 99
-    End If
+    Call AddFloorLight(x, y, color_value, Rango)
     Exit Sub
 HandleLightToFloor_Err:
     Call RegistrarError(Err.Number, Err.Description, "Protocol.HandleLightToFloor", Erl)
@@ -5247,7 +5216,7 @@ Private Sub HandleQuestDetails()
     Dim tmplong As Long
     tmplong = Reader.ReadInt32
     If tmplong <> 0 Then
-        Set subelemento = FrmQuests.ListView2.ListItems.Add(, , "Oro")
+        Set subelemento = FrmQuests.ListView2.ListItems.Add(, , JsonLanguage.Item("MENSAJE_ORO"))
         subelemento.SubItems(1) = BeautifyBigNumber(tmplong)
         subelemento.SubItems(2) = 12
         subelemento.SubItems(3) = 0
@@ -5255,7 +5224,7 @@ Private Sub HandleQuestDetails()
     End If
     tmplong = Reader.ReadInt32
     If tmplong <> 0 Then
-        Set subelemento = FrmQuests.ListView2.ListItems.Add(, , "Experiencia")
+        Set subelemento = FrmQuests.ListView2.ListItems.Add(, , JsonLanguage.Item("MENSAJE_EXPERIENCIA"))
         subelemento.SubItems(1) = BeautifyBigNumber(tmplong)
         subelemento.SubItems(2) = 608
         subelemento.SubItems(3) = 1
