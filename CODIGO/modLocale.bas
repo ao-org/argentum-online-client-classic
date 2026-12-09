@@ -45,7 +45,8 @@ Public Function Locale_Parse_ServerMessage(ByVal bytHeader As Integer, Optional 
         Locale_Parse_ServerMessage = strLocale
         Exit Function
     End If
-    Fields = Split(strExtra, "¬")
+    strExtra = Replace(strExtra, ChrW$(194) & ChrW$(172), ChrW$(172))
+    Fields = Split(strExtra, ChrW$(172))
     'Look At Tile when clicking an npc with or without owner
     If bytHeader = 1622 Or bytHeader = 1621 Then
         Call NpcInTileToTxtParser(Fields, bytHeader)

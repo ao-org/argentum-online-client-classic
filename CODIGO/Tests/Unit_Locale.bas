@@ -17,7 +17,50 @@ Public Function test_suite_locale() As Boolean
     Call UnitTesting.RunTest("locale_long_round_trip", test_long_round_trip())
     Call UnitTesting.RunTest("locale_str_to_int_empty", test_string_to_integer_empty())
     Call UnitTesting.RunTest("locale_str_to_byte_oob", test_string_to_byte_oob())
+    Call UnitTesting.RunTest("locale_message_mojibake_separator", test_locale_message_mojibake_separator())
     test_suite_locale = True
+End Function
+
+Private Function test_locale_message_mojibake_separator() As Boolean
+    On Error GoTo Fail
+    Dim localeArrayInitialized As Boolean
+    Dim localeArrayAllocatedByTest As Boolean
+    Dim localeEntrySaved As Boolean
+    Dim previousLocale As String
+    Dim result As String
+
+    On Error Resume Next
+    Err.Clear
+    previousLocale = Locale_SMG(0)
+    localeArrayInitialized = (Err.Number = 0)
+    Err.Clear
+    On Error GoTo Fail
+
+    If Not localeArrayInitialized Then
+        ReDim Locale_SMG(0 To 0)
+        localeArrayAllocatedByTest = True
+    End If
+
+    previousLocale = Locale_SMG(0)
+    localeEntrySaved = True
+    Locale_SMG(0) = "Admin " & ChrW$(172) & "1 ha trasladado al usuario " & ChrW$(172) & "2 al Mapa " & ChrW$(172) & "3."
+    result = Locale_Parse_ServerMessage(0, "Plus" & ChrW$(194) & ChrW$(172) & "JAIME" & ChrW$(194) & ChrW$(172) & "527")
+
+    If localeArrayAllocatedByTest Then
+        Erase Locale_SMG
+    Else
+        Locale_SMG(0) = previousLocale
+    End If
+
+    test_locale_message_mojibake_separator = (result = "Admin Plus ha trasladado al usuario JAIME al Mapa 527.")
+    Exit Function
+Fail:
+    If localeArrayAllocatedByTest Then
+        Erase Locale_SMG
+    ElseIf localeEntrySaved Then
+        Locale_SMG(0) = previousLocale
+    End If
+    test_locale_message_mojibake_separator = False
 End Function
 
 ' Verifies Integer_To_String followed by String_To_Integer returns
