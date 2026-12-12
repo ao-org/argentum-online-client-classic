@@ -1692,7 +1692,7 @@ Sub Char_Render(ByVal charindex As Long, ByVal PixelOffsetX As Integer, ByVal Pi
                                 x, y)
                         If .Arma.WeaponWalk(.Heading).GrhIndex Then Call Draw_Grh(.Arma.WeaponWalk(.Heading), TextureX, TextureY + OffArma, 1, 1, COLOR_WHITE, False, x, y)
                         If .HasCart Then Call Draw_Grh(.Cart.Walk(.Heading), TextureX, TextureY + .Cart.HeadOffset.y, 1, 1, COLOR_WHITE, False, x, y)
-                        If .HasBackpack And Not UserNadando And Not UserMontado Then
+                        If .HasBackpack Then
                             Call Draw_Grh_Breathing(.Backpack.Walk(.Heading), TextureX + .Backpack.BodyOffset.x, TextureY + .Backpack.BodyOffset.y + OffHead, 1, 1, COLOR_WHITE, _
                                     ease, False)
                         End If
@@ -1704,7 +1704,7 @@ Sub Char_Render(ByVal charindex As Long, ByVal PixelOffsetX As Integer, ByVal Pi
                         Call Draw_Grh(.Head.Head(.Heading), TextureX + .Body.HeadOffset.x, TextureY + OffHead, 1, 0, COLOR_WHITE, False, x, y)
                         If .Casco.Head(.Heading).GrhIndex Then Call Draw_Grh(.Casco.Head(.Heading), TextureX + .Body.HeadOffset.x, TextureY + OffHead, 1, 0, COLOR_WHITE, False, _
                                 x, y)
-                        If .HasBackpack And Not UserNadando And Not UserMontado Then
+                        If .HasBackpack Then
                             Call Draw_Grh_Breathing(.Backpack.Walk(.Heading), TextureX + .Backpack.BodyOffset.x, TextureY + .Backpack.BodyOffset.y + OffHead, 1, 1, COLOR_WHITE, _
                                     ease, False)
                         End If
@@ -1717,14 +1717,14 @@ Sub Char_Render(ByVal charindex As Long, ByVal PixelOffsetX As Integer, ByVal Pi
                                 x, y)
                         If .Escudo.ShieldWalk(.Heading).GrhIndex Then Call Draw_Grh(.Escudo.ShieldWalk(.Heading), TextureX, TextureY + OffArma, 1, 1, COLOR_WHITE, False, x, y)
                         If .HasCart Then Call Draw_Grh(.Cart.Walk(.Heading), TextureX, TextureY + .Cart.HeadOffset.y, 1, 1, COLOR_WHITE, False, x, y)
-                        If .HasBackpack And Not UserNadando And Not UserMontado Then
+                        If .HasBackpack Then
                             Call Draw_Grh_Breathing(.Backpack.Walk(.Heading), TextureX + .Backpack.BodyOffset.x, TextureY + .Backpack.BodyOffset.y + OffHead, 1, 1, COLOR_WHITE, _
                                     ease, False)
                         End If
                         If CanDrawCompanion(charindex) Then Call DrawCompanion(charindex, TextureX, TextureY + OffHead, ease, COLOR_WHITE)
                     Case E_Heading.south
                         If CanDrawCompanion(charindex) Then Call DrawCompanion(charindex, TextureX, TextureY + OffHead, ease, COLOR_WHITE)
-                        If .HasBackpack And Not UserNadando And Not UserMontado Then
+                        If .HasBackpack Then
                             Call Draw_Grh_Breathing(.Backpack.Walk(.Heading), TextureX + .Backpack.BodyOffset.x, TextureY + .Backpack.BodyOffset.y + OffHead, 1, 1, COLOR_WHITE, _
                                     ease, False)
                         End If
