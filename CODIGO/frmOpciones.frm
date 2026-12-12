@@ -886,6 +886,7 @@ End Sub
 Private Sub cboLuces_Click()
     Call SaveSetting("VIDEO", "LuzGlobal", cboLuces.ListIndex)
     selected_light = cboLuces.ListIndex
+    Call RefreshMapEditorLights
 End Sub
 
 Private Sub cbTutorial_Click()
