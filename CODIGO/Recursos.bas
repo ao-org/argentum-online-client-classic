@@ -201,6 +201,8 @@ End Type
 
 Public MapSize As tMapSize
 Public MapDat  As tMapDat
+
+Public WorldMapPreviewName As String
 Public iplst   As String
 
 ' *********************************************************
@@ -693,8 +695,10 @@ Sub CargarDatosMapa(ByVal map As Integer)
     Dim NPCs()       As tDatosNPC
     Dim i            As Long
     Dim J            As Long
-    Dim x            As Long
-    Dim y            As Long
+    Dim x              As Long
+    Dim y              As Long
+    Dim previewMapSize As tMapSize
+    Dim previewMapDat  As tMapDat
     #If Compresion = 1 Then
         If Not Extract_File(Maps, App.path & "\..\Recursos\OUTPUT\", "mapa" & map & ".csm", Windows_Temp_Dir, ResourcesPassword, False) Then
             frmDebug.add_text_tracebox JsonLanguage.Item("MENSAJE_574") & map
@@ -707,9 +711,10 @@ Sub CargarDatosMapa(ByVal map As Integer)
     fh = FreeFile
     Open MapRoute For Binary As fh
     Call ReadCsmHeader(fh, MH)
-    Get #fh, , MapSize
-    Get #fh, , MapDat
-    With MapSize
+    Get #fh, , previewMapSize
+    Get #fh, , previewMapDat
+    WorldMapPreviewName = previewMapDat.map_name
+    With previewMapSize
         ' Get #fh, , L1
         With MH
             'Cargamos Bloqueos

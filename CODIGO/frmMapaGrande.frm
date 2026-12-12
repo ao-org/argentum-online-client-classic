@@ -846,7 +846,7 @@ Private Sub picMap_MouseDown(Button As Integer, Shift As Integer, x As Single, y
     PosY = PosY * TILE_SIZE
     If Mundo(WorldActual).MapIndice(Mapa) = 0 Then Exit Sub
     Call CargarDatosMapa(Mundo(WorldActual).MapIndice(Mapa))
-    lblMapInfo(0) = MapDat.map_name & "(" & Mundo(WorldActual).MapIndice(Mapa) & ")"
+    lblMapInfo(0) = WorldMapPreviewName & "(" & Mundo(WorldActual).MapIndice(Mapa) & ")"
     If Button = vbRightButton Then
         Call ParseUserCommand("/TELEP YO " & Mundo(WorldActual).MapIndice(Mapa) & " " & 50 & " " & 50)
     End If
@@ -903,7 +903,7 @@ End Sub
 Public Sub CalcularPosicionMAPA()
     On Error GoTo CalcularPosicionMAPA_Err
     Call CargarDatosMapa(UserMap)
-    frmMapaGrande.lblMapInfo(0) = MapDat.map_name & "(" & UserMap & ")"
+    frmMapaGrande.lblMapInfo(0) = WorldMapPreviewName & "(" & UserMap & ")"
     If NameMaps(ResourceMap).desc <> "" Then
         frmMapaGrande.Label1.Caption = NameMaps(ResourceMap).desc
     Else
@@ -1136,10 +1136,10 @@ On Error GoTo cmdSearch_Click_Err
         frmMapaGrande.lblAllies.Top = y * TILE_SIZE
         frmMapaGrande.lblAllies.visible = True
 
-        ' Cargar datos del mapa buscado (MapDat.map_name se actualiza acá)
+        ' Cargar datos del mapa buscado (WorldMapPreviewName se actualiza acá)
         Call CargarDatosMapa(numMap)
         ' Mostrar info
-        frmMapaGrande.lblMapInfo(0).Caption = MapDat.map_name & " (" & numMap & ")"
+        frmMapaGrande.lblMapInfo(0).Caption = WorldMapPreviewName & " (" & numMap & ")"
         
         txtSearchMap = ""
         Call PreviewNPC_Clear
