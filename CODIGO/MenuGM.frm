@@ -168,7 +168,7 @@ Begin VB.Form MenuGM
    Begin VB.Label OpcionLbl 
       Alignment       =   2  'Center
       BackStyle       =   0  'Transparent
-      Caption         =   "SEGUIR MOUSE"
+      Caption         =   "ECHAR"
       BeginProperty Font 
          Name            =   "Tahoma"
          Size            =   8.25
@@ -189,7 +189,7 @@ Begin VB.Form MenuGM
    Begin VB.Label OpcionLbl 
       Alignment       =   2  'Center
       BackStyle       =   0  'Transparent
-      Caption         =   "EJECUTAR"
+      Caption         =   "--------------"
       BeginProperty Font 
          Name            =   "Tahoma"
          Size            =   8.25
@@ -217,7 +217,7 @@ Begin VB.Form MenuGM
    Begin VB.Label OpcionLbl 
       Alignment       =   2  'Center
       BackStyle       =   0  'Transparent
-      Caption         =   "ECHAR"
+      Caption         =   "--------------"
       BeginProperty Font 
          Name            =   "Tahoma"
          Size            =   8.25
@@ -533,12 +533,11 @@ Private Sub OpcionImg_Click(Index As Integer)
         Case 7
             Call ParseUserCommand("/revivir " & targetName)
         Case 8
-            Call ParseUserCommand("/echar " & targetName)
+            'Call ParseUserCommand("/SM " & targetName)
         Case 9
-            Call ParseUserCommand("/ejecutar " & targetName)
-            '
+            'Call ParseUserCommand("/ejecutar " & targetName)
         Case 10
-            Call ParseUserCommand("/SM " & targetName)
+            Call ParseUserCommand("/echar " & targetName)
         Case 11
             Call ParseUserCommand("/PENAS " & targetName)
         Case 12
