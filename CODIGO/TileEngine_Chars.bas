@@ -160,9 +160,7 @@ Sub MakeChar(ByVal charindex As Integer, _
         .Escudo = ShieldAnimData(Escudo)
         .Casco = CascoAnimData(Casco)
         .Cart = BodyData(CartIndex)
-        If Not UserNadando Then
-            .Backpack = BodyData(BackpackIndex)
-        End If
+        If .HasBackpack Then .Backpack = BodyData(BackpackIndex)
         .Heading = Heading
         'Reset moving stats
         If Not charindex = UserCharIndex Then
