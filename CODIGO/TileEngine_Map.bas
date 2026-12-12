@@ -23,6 +23,12 @@ Private glow_pos_x(0 To 3)                As Single
 Private glow_pos_y(0 To 3)                As Single
 Private glow_color(0 To 3)                As RGBA
 
+Private Const MAP_ZONE_DUNGEON As String = "DUNGEON"
+
+Private mapEditorLights()      As tDatosLuces
+Private mapEditorLightCount    As Long
+Private mapEditorLightsVisible As Boolean
+
 Sub SwitchMap(ByVal map As Integer, Optional ByVal NewResourceMap As Integer = 0)
     On Error GoTo SwitchMap_Err
     ' During map transition, free up a batch of old textures if we’re over our MB threshold
@@ -397,6 +403,65 @@ Public Sub AddObjectFloorLight(ByVal map_x As Byte, ByVal map_y As Byte, ByVal o
 AddObjectFloorLight_Err:
     Call RegistrarError(Err.Number, Err.Description, "TileEngine_Map.AddObjectFloorLight", Erl)
     Resume Next
+End Sub
+
+Public Sub SetMapEditorLights(ByRef mapLights() As tDatosLuces, ByVal lightCount As Long)
+    On Error GoTo SetMapEditorLights_Err
+    mapEditorLightCount = lightCount
+    mapEditorLightsVisible = False
+    If lightCount > 0 Then
+        mapEditorLights = mapLights
+    Else
+        Erase mapEditorLights
+    End If
+    Call RefreshMapEditorLights
+    Exit Sub
+SetMapEditorLights_Err:
+    Call RegistrarError(Err.Number, Err.Description, "TileEngine_Map.SetMapEditorLights", Erl)
+End Sub
+
+Private Function ShouldShowMapEditorLights() As Boolean
+    On Error GoTo ShouldShowMapEditorLights_Err
+    If MapDat.zone = MAP_ZONE_DUNGEON Then
+        ShouldShowMapEditorLights = True
+        Exit Function
+    End If
+    Select Case selected_light
+        Case e_selectedlight.dayLight
+            ShouldShowMapEditorLights = False
+        Case e_selectedlight.nightLight
+            ShouldShowMapEditorLights = True
+        Case Else
+            ShouldShowMapEditorLights = EsNoche()
+    End Select
+    Exit Function
+ShouldShowMapEditorLights_Err:
+    Call RegistrarError(Err.Number, Err.Description, "TileEngine_Map.ShouldShowMapEditorLights", Erl)
+End Function
+
+Public Sub RefreshMapEditorLights()
+    On Error GoTo RefreshMapEditorLights_Err
+    Dim showLights As Boolean
+    Dim lightIndex As Long
+    showLights = ShouldShowMapEditorLights()
+    If showLights = mapEditorLightsVisible Then Exit Sub
+    mapEditorLightsVisible = showLights
+    For lightIndex = 1 To mapEditorLightCount
+        With mapEditorLights(lightIndex)
+            If .Rango <> 0 Then
+                If showLights Then
+                    Call AddFloorLight(.x, .y, .Color, .Rango)
+                Else
+                    Call RemoveFloorLight(.x, .y)
+                    Call AddObjectFloorLight(.x, .y, MapData(.x, .y).OBJInfo.ObjIndex)
+                End If
+            End If
+        End With
+    Next lightIndex
+    UpdateLights = True
+    Exit Sub
+RefreshMapEditorLights_Err:
+    Call RegistrarError(Err.Number, Err.Description, "TileEngine_Map.RefreshMapEditorLights", Erl)
 End Sub
 
 Public Sub InitGlowTables()

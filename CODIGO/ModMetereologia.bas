@@ -195,6 +195,7 @@ Public Sub RevisarHoraMundo(Optional ByVal Instantaneo As Boolean = False)
             global_light = night_light
     End Select
 
+    Call RefreshMapEditorLights
     UpdateLights = True
     frmMain.lblhora = Right$("00" & CStr(HoraActual), 2) & ":" & Right$("00" & CStr(Minutos), 2)
     Exit Sub

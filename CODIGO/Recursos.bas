@@ -138,7 +138,7 @@ Private Type tDatosTrigger
     Trigger As Integer
 End Type
 
-Private Type tDatosLuces
+Public Type tDatosLuces
     x As Integer
     y As Integer
     color As RGBA
@@ -947,14 +947,8 @@ Public Sub CargarMapa(ByVal map As Integer)
         If .NumeroLuces > 0 Then
             ReDim Luces(1 To .NumeroLuces)
             Get #fh, , Luces
-            For i = 1 To .NumeroLuces
-                MapData(Luces(i).x, Luces(i).y).luz.color = Luces(i).color
-                MapData(Luces(i).x, Luces(i).y).luz.Rango = Luces(i).Rango
-                If Luces(i).Rango <> 0 Then
-                    Call AddFloorLight(Luces(i).x, Luces(i).y, Luces(i).color, Luces(i).Rango)
-                End If
-            Next i
         End If
+        Call SetMapEditorLights(Luces, .NumeroLuces)
         If .NumeroOBJs > 0 Then
             ReDim Objetos(1 To .NumeroOBJs)
             Get #fh, , Objetos
