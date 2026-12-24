@@ -1351,6 +1351,8 @@ Sub Char_Render(ByVal charindex As Long, ByVal PixelOffsetX As Integer, ByVal Pi
     Dim TempGrh          As Grh
     Dim terrainHeight    As Integer
     Dim visibleNames     As Boolean
+    Dim petHpBarVisible  As Boolean
+    Dim lifetimeOffsetY  As Integer
     With charlist(charindex)
         If .Heading = 0 Then Exit Sub
         ' --- ESTADO IDLE AL COMIENZO DEL FRAME ---
@@ -1620,13 +1622,11 @@ Sub Char_Render(ByVal charindex As Long, ByVal PixelOffsetX As Integer, ByVal Pi
                     If Abs(tX - .Pos.x) < 1 And tY - .Pos.y < 1 And .Pos.y - tY < 2 Then
                         MostrarNombre = True
                         Call RGBAList(NameColor, 210, 105, 30)
-                        Call InitGrh(TempGrh, 839)
                         If .UserMaxHp > 0 And .EsMascota Then
-                            Dim TempColor(3) As RGBA
-                            Call RGBAList(TempColor, 255, 255, 255, 200)
-                            Call Draw_Grh(TempGrh, PixelOffsetX + 1 + .Body.BodyOffset.x, PixelOffsetY + 10 + .Body.BodyOffset.y, 1, 0, TempColor, False, 0, 0, 0)
-                            Engine_Draw_Box PixelOffsetX + 5 + .Body.BodyOffset.x, PixelOffsetY + 37 + .Body.BodyOffset.y, .UserMinHp / .UserMaxHp * 26, 4, RGBA_From_Comp(255, _
-                                    0, 0, 255)
+                            petHpBarVisible = True
+                            Call Engine_Draw_Box(PixelOffsetX + .Body.BodyOffset.x, PixelOffsetY + PET_HP_BAR_OFFSET_Y + .Body.BodyOffset.y, LIFETIME_BAR_WIDTH, LIFETIME_BAR_HEIGHT, RGBA_From_Comp(10, 10, 10))
+                            Call Engine_Draw_Box(PixelOffsetX + LIFETIME_BAR_BORDER + .Body.BodyOffset.x, PixelOffsetY + PET_HP_BAR_OFFSET_Y + LIFETIME_BAR_BORDER + .Body.BodyOffset.y, _
+                                    .UserMinHp / .UserMaxHp * (LIFETIME_BAR_WIDTH - 2 * LIFETIME_BAR_BORDER), LIFETIME_BAR_HEIGHT - 2 * LIFETIME_BAR_BORDER, RGBA_From_Comp(255, 0, 0))
                         End If
                     End If
                     If .simbolo <> 0 Then
@@ -1905,6 +1905,14 @@ Sub Char_Render(ByVal charindex As Long, ByVal PixelOffsetX As Integer, ByVal Pi
             End If
             Call Draw_Grh(StarGrh, PixelOffsetX + 1 + .Body.BodyOffset.x + (txt_width / 2) + 8, PixelOffsetY + 20 + .Body.BodyOffset.y, 1, 1, color, False, 0, 0, 0)
         End If
+        If .LifeTimeTotal > 0 And Not .Invisible Then
+            If petHpBarVisible Then
+                lifetimeOffsetY = LIFETIME_BAR_OFFSET_Y
+            Else
+                lifetimeOffsetY = PET_HP_BAR_OFFSET_Y
+            End If
+            Call DrawSummonLifetimeBar(charindex, PixelOffsetX, PixelOffsetY + lifetimeOffsetY)
+        End If
         'Barra de tiempo
         If .BarTime < .MaxBarTime And Not .Invisible Then
             Call InitGrh(TempGrh, 839)
@@ -2026,6 +2034,38 @@ Public Sub SetCharIdle(ByRef c As Char, Optional ByVal force As Boolean = True)
         .Moving = False
         .Idle = True
     End With
+End Sub
+
+Public Sub DrawSummonLifetimeBar(ByVal charindex As Integer, ByVal PixelOffsetX As Integer, ByVal BarOffsetY As Integer)
+    On Error GoTo DrawSummonLifetimeBar_Err
+    Dim remainingTime As Long
+    Dim fillColor     As RGBA
+    Dim innerWidth    As Integer
+    Dim fillWidth     As Integer
+    Dim barX          As Integer
+    Dim barY          As Integer
+    With charlist(charindex)
+        If .LifeTimeTotal <= 0 Then Exit Sub
+        remainingTime = .LifeTimeRemaining - (FrameTime - .LifeTimeStart)
+        If remainingTime < 0 Then remainingTime = 0
+        If remainingTime > .LifeTimeTotal Then remainingTime = .LifeTimeTotal
+        innerWidth = LIFETIME_BAR_WIDTH - 2 * LIFETIME_BAR_BORDER
+        fillWidth = CInt(remainingTime / .LifeTimeTotal * innerWidth)
+        barX = PixelOffsetX + .Body.BodyOffset.x
+        barY = BarOffsetY + .Body.BodyOffset.y
+        Call Engine_Draw_Box(barX, barY, LIFETIME_BAR_WIDTH, LIFETIME_BAR_HEIGHT, RGBA_From_Comp(10, 10, 10))
+        If fillWidth > 0 Then
+            If remainingTime <= LIFETIME_WARNING_MS Then
+                fillColor = RGBA_From_Comp(255, 140, 0)
+            Else
+                fillColor = RGBA_From_Comp(170, 170, 170)
+            End If
+            Call Engine_Draw_Box(barX + LIFETIME_BAR_BORDER, barY + LIFETIME_BAR_BORDER, fillWidth, LIFETIME_BAR_HEIGHT - 2 * LIFETIME_BAR_BORDER, fillColor)
+        End If
+    End With
+    Exit Sub
+DrawSummonLifetimeBar_Err:
+    Call RegistrarError(Err.Number, Err.Description, "engine.DrawSummonLifetimeBar", Erl)
 End Sub
 
 Public Sub DibujarVidaChar(ByVal charindex As Integer, ByVal PixelOffsetX As Integer, ByVal PixelOffsetY As Integer, ByRef OffsetYname As Byte, ByRef OffsetYClan As Byte)
