@@ -515,6 +515,47 @@ Public Referencias                As Boolean
 Private Const TILE_SIZE = 27
 Private Const MAPAS_ANCHO = 19
 Private Const MAPAS_ALTO = 22
+Private Const MAP_ZOOM_MIN       As Long = 1
+Private Const MAP_ZOOM_MAX       As Long = 4
+Private Const MAP_DRAG_THRESHOLD As Long = 4    ' píxeles para distinguir click de arrastre
+Private Const MAP_WHEEL_STEP     As Long = 120  ' una muesca de la rueda
+
+Private Type POINTAPI
+    x As Long
+    y As Long
+End Type
+
+Private Declare Function ScreenToClient Lib "user32" (ByVal hWnd As Long, lpPoint As POINTAPI) As Long
+Private Declare Function CreateCompatibleDC Lib "gdi32" (ByVal hDC As Long) As Long
+Private Declare Function DeleteDC Lib "gdi32" (ByVal hDC As Long) As Long
+Private Declare Function SelectObject Lib "gdi32" (ByVal hDC As Long, ByVal hObject As Long) As Long
+Private Declare Function SetStretchBltMode Lib "gdi32" (ByVal hDC As Long, ByVal nStretchMode As Long) As Long
+Private Declare Function SetBrushOrgEx Lib "gdi32" (ByVal hDC As Long, ByVal nXOrg As Long, ByVal nYOrg As Long, lpPoint As POINTAPI) As Long
+Private Declare Function StretchBlt Lib "gdi32" (ByVal hDestDC As Long, ByVal x As Long, ByVal y As Long, ByVal nWidth As Long, ByVal nHeight As Long, ByVal hSrcDC As Long, ByVal xSrc As Long, ByVal ySrc As Long, ByVal nSrcWidth As Long, ByVal nSrcHeight As Long, ByVal dwRop As Long) As Long
+
+Private Const HALFTONE_MODE     As Long = 4  ' StretchBlt con suavizado
+Private Const HIGH_RES_SCALE    As Long = 4  ' mapaN_x4.jpg es 4 veces mapaN.bmp
+Private highResPicture          As StdPicture
+Private highResWorld            As Long      ' mundo ya cargado (0 = ninguno)
+
+Private mapZoom          As Long
+Private mapOffsetX       As Long
+Private mapOffsetY       As Long
+Private wheelAccumulator As Long
+Private isMapPressed     As Boolean
+Private isMapDragging    As Boolean
+Private dragStartX       As Long
+Private dragStartY       As Long
+Private dragOffsetX      As Long
+Private dragOffsetY      As Long
+Private selectedGridX    As Long
+Private selectedGridY    As Long
+Private playerMapX       As Single
+Private playerMapY       As Single
+Private clanCallGridX    As Long
+Private clanCallGridY    As Long
+Private clanCallMapX     As Single
+Private clanCallMapY     As Single
 
 Private Sub Form_Activate()
     If Not hasBeenCentered Then
@@ -525,8 +566,6 @@ Private Sub Form_Activate()
     If ListView1.ListItems.count > 0 Then
         Call ListView1_ItemClick(ListView1.ListItems.Item(1))
     End If
-    Referencias = False
-    Image3.Picture = Nothing
 End Sub
 
 Private Sub Form_KeyDown(KeyCode As Integer, Shift As Integer)
@@ -563,6 +602,10 @@ Private Sub Form_Load()
     Call FormParser.Parse_Form(Me)
     Call Aplicar_Transparencia(Me.hWnd, 240)
     cmdSearch.Picture = LoadInterface("boton-buscar-default.bmp")
+    Call AddMapWheelSubclass(Me.hWnd)
+    Call AddMapWheelSubclass(picMap.hWnd)
+    Call AddMapWheelSubclass(ListView1.hWnd)
+    Call AddMapWheelSubclass(listdrop.hWnd)
     ' picMap.Picture = LoadInterface("mapa.bmp")
     Exit Sub
 Form_Load_Err:
@@ -652,6 +695,7 @@ Private Sub Image3_Click()
         picMap.Picture = LoadInterface("mapa" & WorldActual & "_referencias.bmp")
         Image3.Picture = LoadInterface("check-amarillo.bmp")
     End If
+    Call RefreshMapView
     Exit Sub
 Image3_Click_Err:
     Call RegistrarError(Err.Number, Err.Description, "frmMapaGrande.Image3_Click", Erl)
@@ -825,6 +869,23 @@ End Sub
 
 Private Sub picMap_MouseDown(Button As Integer, Shift As Integer, x As Single, y As Single)
     On Error GoTo picMap_MouseDown_Err
+    If mapZoom > MAP_ZOOM_MIN And Button = vbLeftButton Then
+        isMapPressed = True
+        isMapDragging = False
+        dragStartX = x
+        dragStartY = y
+        dragOffsetX = mapOffsetX
+        dragOffsetY = mapOffsetY
+        Exit Sub
+    End If
+    Call SelectMapAt(Button, x, y)
+    Exit Sub
+picMap_MouseDown_Err:
+    Call RegistrarError(Err.Number, Err.Description, "frmMapaGrande.picMap_MouseDown", Erl)
+End Sub
+
+Private Sub SelectMapAt(ByVal Button As Integer, ByVal x As Single, ByVal y As Single)
+    On Error GoTo SelectMapAt_Err
     lblAllies.visible = True
     Dim PosX As Integer
     Dim PosY As Integer
@@ -837,13 +898,10 @@ Private Sub picMap_MouseDown(Button As Integer, Shift As Integer, x As Single, y
     End If
     ' Para obtener las coordenadas (x, y) del "slot" divido la posición del cursor
     ' por el tamaño de los tiles y me quedo solo con la parte entera
-    PosX = Int(x / TILE_SIZE) ' PosX = Valor entero entre 0 y (MAPAS_ANCHO - 1)
-    PosY = Int(y / TILE_SIZE) ' PosY = Valor entero entre 0 y (MAPAS_ALTO - 1)
-    ' Uso estas coordeandas para calcular el índice del mapa
+    PosX = Int((mapOffsetX + x) / (TILE_SIZE * mapZoom)) ' PosX = Valor entero entre 0 y (MAPAS_ANCHO - 1)
+    PosY = Int((mapOffsetY + y) / (TILE_SIZE * mapZoom)) ' PosY = Valor entero entre 0 y (MAPAS_ALTO - 1)
+    ' Uso estas coordenadas para calcular el índice del mapa
     Mapa = PosX + PosY * MAPAS_ANCHO + 1 ' +1 porque los mapas empiezan en 1
-    ' Luego multiplico por TILE_SIZE para tener la posición final en donde poner el indicador
-    PosX = PosX * TILE_SIZE
-    PosY = PosY * TILE_SIZE
     If Mundo(WorldActual).MapIndice(Mapa) = 0 Then Exit Sub
     Call CargarDatosMapa(Mundo(WorldActual).MapIndice(Mapa))
     lblMapInfo(0) = WorldMapPreviewName & "(" & Mundo(WorldActual).MapIndice(Mapa) & ")"
@@ -863,29 +921,221 @@ Private Sub picMap_MouseDown(Button As Integer, Shift As Integer, x As Single, y
         Call ListView1_ItemClick(ListView1.ListItems.Item(1))
     End If
     Call listdrop_Click
-    lblAllies.Top = PosY
-    lblAllies.Left = PosX
+    selectedGridX = PosX
+    selectedGridY = PosY
+    Call PositionMapMarkers
     Exit Sub
-picMap_MouseDown_Err:
-    Call RegistrarError(Err.Number, Err.Description, "frmMapaGrande.picMap_MouseDown", Erl)
+SelectMapAt_Err:
+    Call RegistrarError(Err.Number, Err.Description, "frmMapaGrande.SelectMapAt", Erl)
     Resume Next
 End Sub
 
 Private Sub picMap_MouseMove(Button As Integer, Shift As Integer, x As Single, y As Single)
     On Error GoTo picMap_MouseMove_Err
-    MoverForm Me.hWnd
+    If mapZoom <= MAP_ZOOM_MIN Then
+        Call MoverForm(Me.hWnd)
+        Exit Sub
+    End If
+    If Not isMapPressed Then Exit Sub
+    If (Button And vbLeftButton) = 0 Then
+        isMapPressed = False
+        isMapDragging = False
+        Exit Sub
+    End If
+    If Not isMapDragging Then
+        If Abs(x - dragStartX) < MAP_DRAG_THRESHOLD And Abs(y - dragStartY) < MAP_DRAG_THRESHOLD Then Exit Sub
+        isMapDragging = True
+    End If
+    Dim previousOffsetX As Long
+    Dim previousOffsetY As Long
+    previousOffsetX = mapOffsetX
+    previousOffsetY = mapOffsetY
+    mapOffsetX = dragOffsetX - (x - dragStartX)
+    mapOffsetY = dragOffsetY - (y - dragStartY)
+    Call ClampMapOffset
+    If mapOffsetX <> previousOffsetX Or mapOffsetY <> previousOffsetY Then Call RefreshMapView
     Exit Sub
 picMap_MouseMove_Err:
     Call RegistrarError(Err.Number, Err.Description, "frmMapaGrande.picMap_MouseMove", Erl)
-    Resume Next
+End Sub
+
+Private Sub picMap_MouseUp(Button As Integer, Shift As Integer, x As Single, y As Single)
+    On Error GoTo picMap_MouseUp_Err
+    Dim wasClick As Boolean
+    If Button <> vbLeftButton Or Not isMapPressed Then Exit Sub
+    wasClick = Not isMapDragging
+    isMapPressed = False
+    isMapDragging = False
+    If wasClick Then Call SelectMapAt(Button, x, y)
+    Exit Sub
+picMap_MouseUp_Err:
+    Call RegistrarError(Err.Number, Err.Description, "frmMapaGrande.picMap_MouseUp", Erl)
+End Sub
+
+' Devuelve True si el cursor está sobre el mapa y la rueda ya fue procesada
+Public Function HandleMapWheel(ByVal wParam As Long, ByVal lParam As Long) As Boolean
+    On Error GoTo HandleMapWheel_Err
+    Dim cursorPoint As POINTAPI
+    Dim wheelSteps  As Long
+    cursorPoint.x = lParam And &HFFFF&
+    If cursorPoint.x >= &H8000& Then cursorPoint.x = cursorPoint.x - &H10000
+    cursorPoint.y = (lParam And &HFFFF0000) \ &H10000
+    Call ScreenToClient(picMap.hWnd, cursorPoint)
+    If cursorPoint.x < 0 Or cursorPoint.x >= picMap.ScaleWidth Then Exit Function
+    If cursorPoint.y < 0 Or cursorPoint.y >= picMap.ScaleHeight Then Exit Function
+    HandleMapWheel = True
+    If isMapPressed Then Exit Function
+    wheelAccumulator = wheelAccumulator + (wParam And &HFFFF0000) \ &H10000
+    wheelSteps = wheelAccumulator \ MAP_WHEEL_STEP
+    If wheelSteps = 0 Then Exit Function
+    wheelAccumulator = wheelAccumulator - wheelSteps * MAP_WHEEL_STEP
+    Call SetMapZoom(mapZoom + wheelSteps, cursorPoint.x, cursorPoint.y)
+    Exit Function
+HandleMapWheel_Err:
+    Call RegistrarError(Err.Number, Err.Description, "frmMapaGrande.HandleMapWheel", Erl)
+End Function
+
+' Cambia el zoom dejando fijo el punto que está bajo el cursor
+Private Sub SetMapZoom(ByVal newZoom As Long, ByVal anchorX As Long, ByVal anchorY As Long)
+    On Error GoTo SetMapZoom_Err
+    If newZoom < MAP_ZOOM_MIN Then newZoom = MAP_ZOOM_MIN
+    If newZoom > MAP_ZOOM_MAX Then newZoom = MAP_ZOOM_MAX
+    If newZoom = mapZoom Then Exit Sub
+    mapOffsetX = (mapOffsetX + anchorX) * newZoom / mapZoom - anchorX
+    mapOffsetY = (mapOffsetY + anchorY) * newZoom / mapZoom - anchorY
+    mapZoom = newZoom
+    Call RefreshMapView
+    Exit Sub
+SetMapZoom_Err:
+    Call RegistrarError(Err.Number, Err.Description, "frmMapaGrande.SetMapZoom", Erl)
+End Sub
+
+' Centra la vista en un punto del mapa expresado sin zoom
+Private Sub CenterMapView(ByVal mapX As Single, ByVal mapY As Single)
+    On Error GoTo CenterMapView_Err
+    If mapZoom < MAP_ZOOM_MIN Then mapZoom = MAP_ZOOM_MIN
+    mapOffsetX = mapX * mapZoom - picMap.ScaleWidth / 2
+    mapOffsetY = mapY * mapZoom - picMap.ScaleHeight / 2
+    Call RefreshMapView
+    Exit Sub
+CenterMapView_Err:
+    Call RegistrarError(Err.Number, Err.Description, "frmMapaGrande.CenterMapView", Erl)
+End Sub
+
+Private Sub ClampMapOffset()
+    On Error GoTo ClampMapOffset_Err
+    Dim maxOffsetX As Long
+    Dim maxOffsetY As Long
+    If mapZoom < MAP_ZOOM_MIN Then mapZoom = MAP_ZOOM_MIN
+    maxOffsetX = picMap.ScaleWidth * (mapZoom - 1)
+    maxOffsetY = picMap.ScaleHeight * (mapZoom - 1)
+    If mapOffsetX > maxOffsetX Then mapOffsetX = maxOffsetX
+    If mapOffsetY > maxOffsetY Then mapOffsetY = maxOffsetY
+    If mapOffsetX < 0 Then mapOffsetX = 0
+    If mapOffsetY < 0 Then mapOffsetY = 0
+    Exit Sub
+ClampMapOffset_Err:
+    Call RegistrarError(Err.Number, Err.Description, "frmMapaGrande.ClampMapOffset", Erl)
+End Sub
+
+' Dibuja solo la parte visible; picMap.Picture conserva siempre la imagen original
+Private Sub RefreshMapView()
+    On Error GoTo RefreshMapView_Err
+    Dim sourceX      As Long
+    Dim sourceY      As Long
+    Dim sourceWidth  As Long
+    Dim sourceHeight As Long
+    Dim remainderX   As Long
+    Dim remainderY   As Long
+    Call ClampMapOffset
+    If mapZoom = MAP_ZOOM_MIN Then
+        picMap.Cls
+    ElseIf Not DrawHighResMap() Then
+        sourceX = mapOffsetX \ mapZoom
+        sourceY = mapOffsetY \ mapZoom
+        remainderX = mapOffsetX Mod mapZoom
+        remainderY = mapOffsetY Mod mapZoom
+        sourceWidth = (picMap.ScaleWidth + remainderX + mapZoom - 1) \ mapZoom
+        sourceHeight = (picMap.ScaleHeight + remainderY + mapZoom - 1) \ mapZoom
+        Call picMap.PaintPicture(picMap.Picture, -remainderX, -remainderY, sourceWidth * mapZoom, sourceHeight * mapZoom, sourceX, sourceY, sourceWidth, sourceHeight, vbSrcCopy)
+    End If
+    Call PositionMapMarkers
+    Call picMap.Refresh
+    Exit Sub
+RefreshMapView_Err:
+    Call RegistrarError(Err.Number, Err.Description, "frmMapaGrande.RefreshMapView", Erl)
+End Sub
+
+' Devuelve False si no hay imagen grande disponible para la vista actual
+Private Function DrawHighResMap() As Boolean
+    On Error GoTo DrawHighResMap_Err
+    Dim sourceDC       As Long
+    Dim previousBitmap As Long
+    Dim brushOrigin    As POINTAPI
+    If Referencias Then Exit Function
+    If highResWorld <> WorldActual Then
+        Set highResPicture = Nothing
+        highResWorld = WorldActual ' también si falla, para no reintentar en cada redibujado
+        Set highResPicture = LoadInterface("mapa" & WorldActual & "_x4.jpg", False)
+    End If
+    If highResPicture Is Nothing Then Exit Function
+    sourceDC = CreateCompatibleDC(picMap.hDC)
+    If sourceDC = 0 Then Exit Function
+    previousBitmap = SelectObject(sourceDC, highResPicture.handle)
+    If previousBitmap <> 0 Then
+        Call SetStretchBltMode(picMap.hDC, HALFTONE_MODE)
+        Call SetBrushOrgEx(picMap.hDC, 0, 0, brushOrigin)
+        DrawHighResMap = (StretchBlt(picMap.hDC, 0, 0, picMap.ScaleWidth, picMap.ScaleHeight, sourceDC, mapOffsetX * HIGH_RES_SCALE \ mapZoom, mapOffsetY * HIGH_RES_SCALE \ mapZoom, picMap.ScaleWidth * HIGH_RES_SCALE \ mapZoom, picMap.ScaleHeight * HIGH_RES_SCALE \ mapZoom, vbSrcCopy) <> 0)
+        Call SelectObject(sourceDC, previousBitmap)
+    End If
+    Call DeleteDC(sourceDC)
+    Exit Function
+DrawHighResMap_Err:
+    Call RegistrarError(Err.Number, Err.Description, "frmMapaGrande.DrawHighResMap", Erl)
+    If previousBitmap <> 0 Then Call SelectObject(sourceDC, previousBitmap)
+    If sourceDC <> 0 Then Call DeleteDC(sourceDC)
+    DrawHighResMap = False
+End Function
+
+Private Sub ClearReferences()
+    On Error GoTo ClearReferences_Err
+    Referencias = False
+    Image3.Picture = Nothing
+    Exit Sub
+ClearReferences_Err:
+    Call RegistrarError(Err.Number, Err.Description, "frmMapaGrande.ClearReferences", Erl)
+End Sub
+
+Private Sub PositionPlayerMarker()
+    On Error GoTo PositionPlayerMarker_Err
+    If mapZoom < MAP_ZOOM_MIN Then mapZoom = MAP_ZOOM_MIN
+    Shape1.Left = playerMapX * mapZoom - mapOffsetX - Shape1.Width \ 2
+    Shape1.Top = playerMapY * mapZoom - mapOffsetY - Shape1.Height \ 2
+    Exit Sub
+PositionPlayerMarker_Err:
+    Call RegistrarError(Err.Number, Err.Description, "frmMapaGrande.PositionPlayerMarker", Erl)
+End Sub
+
+Private Sub PositionMapMarkers()
+    On Error GoTo PositionMapMarkers_Err
+    Dim zoomedTileSize As Long
+    Call PositionPlayerMarker
+    zoomedTileSize = TILE_SIZE * mapZoom
+    Call lblAllies.Move(selectedGridX * zoomedTileSize - mapOffsetX, selectedGridY * zoomedTileSize - mapOffsetY, zoomedTileSize, zoomedTileSize)
+    Call Shape2.Move(clanCallGridX * zoomedTileSize - mapOffsetX, clanCallGridY * zoomedTileSize - mapOffsetY, zoomedTileSize, zoomedTileSize)
+    Call llamadadeclan.Move(clanCallMapX * mapZoom - mapOffsetX, clanCallMapY * mapZoom - mapOffsetY)
+    Exit Sub
+PositionMapMarkers_Err:
+    Call RegistrarError(Err.Number, Err.Description, "frmMapaGrande.PositionMapMarkers", Erl)
 End Sub
 
 Private Sub ActualizarPosicion(ByVal map As Integer)
     Dim x As Long, y As Long
     x = (map - 1) Mod MAPAS_ANCHO
     y = Int((map - 1) / MAPAS_ANCHO)
-    Shape1.Top = y * TILE_SIZE + (UserPos.y * TILE_SIZE / 100) - Shape1.Height \ 2
-    Shape1.Left = x * TILE_SIZE + (UserPos.x * TILE_SIZE / 100) - Shape1.Width \ 2
+    playerMapX = x * TILE_SIZE + (UserPos.x * TILE_SIZE / 100)
+    playerMapY = y * TILE_SIZE + (UserPos.y * TILE_SIZE / 100)
+    Call PositionPlayerMarker
     Shape1.visible = True
 End Sub
 
@@ -917,6 +1167,7 @@ Public Sub CalcularPosicionMAPA()
             If Mundo(J).MapIndice(i) = UserMap Then
                 idmap = i
                 Encontre = True
+                Call ClearReferences
                 frmMapaGrande.picMap.Picture = LoadInterface("mapa" & J & ".bmp")
                 WorldActual = J
                 If J = 1 Then
@@ -925,12 +1176,10 @@ Public Sub CalcularPosicionMAPA()
                     frmMapaGrande.Image2.Picture = LoadInterface("check-amarillo.bmp")
                 End If
                 Call ActualizarPosicion(idmap)
-                Dim x As Long, y As Long
-                x = (idmap - 1) Mod MAPAS_ANCHO
-                y = Int((idmap - 1) / MAPAS_ANCHO)
-                lblAllies.Top = y * TILE_SIZE
-                lblAllies.Left = x * TILE_SIZE
+                selectedGridX = (idmap - 1) Mod MAPAS_ANCHO
+                selectedGridY = (idmap - 1) \ MAPAS_ANCHO
                 lblAllies.visible = True
+                Call CenterMapView(playerMapX, playerMapY)
                 Exit For
             End If
         Next i
@@ -941,8 +1190,10 @@ Public Sub CalcularPosicionMAPA()
     If Encontre = False Then
         If Not frmMapaGrande.visible Then
             WorldActual = 1
+            Call ClearReferences
             frmMapaGrande.picMap.Picture = LoadInterface("mapa1.bmp")
             frmMapaGrande.Image2.Picture = Nothing
+            Call RefreshMapView
         End If
     End If
     Exit Sub
@@ -959,13 +1210,14 @@ Public Sub ShowClanCall(ByVal map As Integer, ByVal PosX As Integer, ByVal PosY 
     Dim y As Long
     x = (idmap - 1) Mod 19
     y = Int((idmap - 1) / 19)
-    llamadadeclan.Top = y * 27 + (PosY / 4.5)
-    llamadadeclan.Left = x * 27 + (PosX / 4.5)
+    clanCallGridX = x
+    clanCallGridY = y
+    clanCallMapX = x * TILE_SIZE + (PosX / 4.5)
+    clanCallMapY = y * TILE_SIZE + (PosY / 4.5)
+    Call PositionMapMarkers
     llamadadeclan.visible = True
     frmMain.LlamaDeclan.enabled = True
     Shape2.visible = True
-    Shape2.Top = y * 27
-    Shape2.Left = x * 27
 End Sub
 
 Private Sub PreviewNPC_Setup_ByIndex(ByVal npcIdx As Long)
@@ -1104,7 +1356,14 @@ End Sub
 Private Sub Form_Unload(Cancel As Integer)
     hasBeenCentered = False
     tmrPreview.enabled = False
+    Call RemoveMapWheelSubclass(Me.hWnd)
+    Call RemoveMapWheelSubclass(picMap.hWnd)
+    Call RemoveMapWheelSubclass(ListView1.hWnd)
+    Call RemoveMapWheelSubclass(listdrop.hWnd)
+    Set highResPicture = Nothing
+    highResWorld = 0
 End Sub
+
 Private Sub cmdSearch_Click()
 
 On Error GoTo cmdSearch_Click_Err
@@ -1123,18 +1382,17 @@ On Error GoTo cmdSearch_Click_Err
         If world <> WorldActual Then
             Call frmMapaGrande.ToggleDungeonView
         Else
+            Call ClearReferences
             frmMapaGrande.picMap.Picture = LoadInterface("mapa" & world & ".bmp")
         End If
 
         ' Calcular coordenadas dentro del mundo
-        Dim x As Long, y As Long
-        x = (gridID - 1) Mod MAPAS_ANCHO
-        y = Int((gridID - 1) / MAPAS_ANCHO)
+        selectedGridX = (gridID - 1) Mod MAPAS_ANCHO
+        selectedGridY = (gridID - 1) \ MAPAS_ANCHO
 
-        ' Mover cuadrado
-        frmMapaGrande.lblAllies.Left = x * TILE_SIZE
-        frmMapaGrande.lblAllies.Top = y * TILE_SIZE
-        frmMapaGrande.lblAllies.visible = True
+        ' Mover cuadrado y centrar la vista
+        lblAllies.visible = True
+        Call CenterMapView((selectedGridX + 0.5) * TILE_SIZE, (selectedGridY + 0.5) * TILE_SIZE)
 
         ' Cargar datos del mapa buscado (WorldMapPreviewName se actualiza acá)
         Call CargarDatosMapa(numMap)
@@ -1193,14 +1451,16 @@ On Error GoTo ToggleDungeonView_Err
         Image2.Picture = Nothing
         picMap.Picture = LoadInterface("mapa" & WorldActual & "_referencias.bmp")
     End If
-    ActualizarPosicionMapa
+    Call ActualizarPosicionMapa
+    Call RefreshMapView
     Exit Sub
 ToggleDungeonView_Err:
     Call RegistrarError(Err.Number, Err.Description, "frmMapaGrande.ToggleDungeonView", Erl)
     Resume Next
 End Sub
+
 Private Sub txtSearchMap_KeyPress(KeyAscii As Integer)
-On Error GoTo txtSearchMap_KeyPress_Err
+    On Error GoTo txtSearchMap_KeyPress_Err
     ' Permitir solo números y backspace
     If (KeyAscii < 48 Or KeyAscii > 57) And KeyAscii <> vbKeyBack Then
         KeyAscii = 0
