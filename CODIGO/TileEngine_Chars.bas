@@ -76,6 +76,9 @@ Public Sub ResetCharInfo(ByVal charindex As Integer)
         .BodyIdleChangeInterval = 0
         .BodyIdleLastChange = 0
         .BodyIdleUsingIdle = False
+        .LifeTimeStart = 0
+        .LifeTimeRemaining = 0
+        .LifeTimeTotal = 0
         .HasCompanion = False
         .CompanionFlying = False
     End With
