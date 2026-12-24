@@ -139,6 +139,46 @@ Public Function UnSubclass(hWnd As Long, lpfn As Long) As Long
     #End If
 End Function
 
+Public Function MapWheelProc(ByVal hWnd As Long, _
+                             ByVal uMsg As Long, _
+                             ByVal wParam As Long, _
+                             ByVal lParam As Long, _
+                             ByVal uIdSubclass As Long, _
+                             ByVal dwRefData As Long) As Long
+    On Error GoTo MapWheelProc_Err
+    Const WM_NCDESTROY  As Long = &H82
+    Const WM_MOUSEWHEEL As Long = &H20A
+    Select Case uMsg
+        Case WM_MOUSEWHEEL
+            If frmMapaGrande.HandleMapWheel(wParam, lParam) Then Exit Function
+        Case WM_NCDESTROY
+            Call RemoveMapWheelSubclass(hWnd)
+    End Select
+    MapWheelProc = DefSubclassProc(hWnd, uMsg, wParam, lParam)
+    Exit Function
+MapWheelProc_Err:
+    Call RegistrarError(Err.Number, Err.Description, "System.MapWheelProc", Erl)
+End Function
+
+' No depende de DISABLE_SUBCLASSING: en el IDE no engancha, en el .exe siempre
+Public Sub AddMapWheelSubclass(ByVal hWnd As Long)
+    On Error GoTo AddMapWheelSubclass_Err
+    Const IDE_LOG_MODE As Long = 0
+    If App.LogMode = IDE_LOG_MODE Then Exit Sub
+    Call SetWindowSubclass(hWnd, FARPROC(AddressOf MapWheelProc), 0)
+    Exit Sub
+AddMapWheelSubclass_Err:
+    Call RegistrarError(Err.Number, Err.Description, "System.AddMapWheelSubclass", Erl)
+End Sub
+
+Public Sub RemoveMapWheelSubclass(ByVal hWnd As Long)
+    On Error GoTo RemoveMapWheelSubclass_Err
+    Call RemoveWindowSubclass(hWnd, FARPROC(AddressOf MapWheelProc), 0)
+    Exit Sub
+RemoveMapWheelSubclass_Err:
+    Call RegistrarError(Err.Number, Err.Description, "System.RemoveMapWheelSubclass", Erl)
+End Sub
+
 'Purpose     :  Synchronously runs a DOS command line and returns the captured screen output.
 'Inputs      :  sCommandLine                The DOS command line to run.
 '               [bShowWindow]               If True displays the DOS output window.
