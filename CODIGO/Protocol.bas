@@ -2317,6 +2317,7 @@ Private Sub HandleCharacterCreate()
         .simbolo = Reader.ReadInt8()
         Dim flags As Byte
         .DontBlockTile = False
+        .LifeTimeTotal = 0
         flags = Reader.ReadInt8()
         .Idle = flags And &O1
         .Navegando = flags And &O2
@@ -3080,6 +3081,10 @@ Private Sub HandleUpdateCharValue()
     Select Case CharValueType
         Case e_CharValue.eDontBlockTile
             charlist(charindex).DontBlockTile = value
+        Case e_CharValue.eSummonLifetime
+            charlist(charindex).LifeTimeTotal = (value \ LIFETIME_PACK_FACTOR) * LIFETIME_UNIT_MS
+            charlist(charindex).LifeTimeRemaining = (value And LIFETIME_REMAINING_MASK) * LIFETIME_UNIT_MS
+            charlist(charindex).LifeTimeStart = FrameTime
     End Select
     Exit Sub
 HandleUpdateGroupInfo_Err:

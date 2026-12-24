@@ -196,7 +196,19 @@ Public mascota As tMascota
 
 Public Enum e_CharValue
     eDontBlockTile = 1
+    eSummonLifetime = 2
 End Enum
+
+' Tiempo de vida de invocaciones: total y restante llegan en un Long (16 bits cada uno), en unidades de 100 ms
+Public Const LIFETIME_UNIT_MS        As Long = 100
+Public Const LIFETIME_PACK_FACTOR    As Long = 65536
+Public Const LIFETIME_REMAINING_MASK As Long = &HFFFF&
+Public Const LIFETIME_BAR_OFFSET_Y   As Integer = 43
+Public Const LIFETIME_BAR_WIDTH      As Integer = 33
+Public Const LIFETIME_BAR_HEIGHT     As Integer = 4
+Public Const LIFETIME_BAR_BORDER     As Integer = 1
+Public Const LIFETIME_WARNING_MS     As Long = 10000
+Public Const PET_HP_BAR_OFFSET_Y     As Integer = 38
 
 'Apariencia del personaje
 Public Type Char
@@ -304,6 +316,9 @@ Public Type Char
     BodyIdleChangeInterval As Long
     BodyIdleLastChange As Long
     BodyIdleUsingIdle As Boolean
+    LifeTimeStart As Long
+    LifeTimeRemaining As Long
+    LifeTimeTotal As Long
 End Type
 
 'Info de un objeto
