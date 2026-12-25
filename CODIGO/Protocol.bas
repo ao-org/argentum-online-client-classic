@@ -5267,7 +5267,22 @@ Private Sub HandleBarFx()
 HandleBarFx_Err:
     Call RegistrarError(Err.Number, Err.Description, "Protocol.HandleBarFx", Erl)
 End Sub
- 
+
+' Must match WriteQuestRestrictions in the server.
+Private Sub ReadQuestRestrictions(ByVal questIndex As Integer)
+    Dim targetPosition As Long
+    With QuestList(questIndex)
+        .OnlyWorkers = (reader.ReadInt8 = 1)
+        .permittedFactions = reader.ReadInt16
+        .RequiredTargetNPCs = reader.ReadInt8
+        If .RequiredTargetNPCs = 0 Then Exit Sub
+        ReDim .RequiredTargetNPC(1 To .RequiredTargetNPCs)
+        For targetPosition = 1 To .RequiredTargetNPCs
+            .RequiredTargetNPC(targetPosition) = reader.ReadInt16
+        Next targetPosition
+    End With
+End Sub
+
 Private Sub HandleQuestDetails()
     'Recibe y maneja el paquete QuestDetails del servidor.
     On Error GoTo errhandler
@@ -5435,6 +5450,8 @@ Private Sub HandleQuestDetails()
     
     TalkToNpc = reader.ReadInt16
     DeliverMap = reader.ReadInt16
+    Call ReadQuestRestrictions(questIndex)
+    requirements = requirements & GetQuestRestrictionsText(questIndex)
     'Armamos el texto de entrega: mapa (si hay) y NPC (si tiene TalkTo)
     If DeliverMap > 0 Then DeliverText = JsonLanguage.Item("MENSAJE_MAPA_ENTREGA") & DeliverMap
     If TalkToNpc > 0 And TalkToNpc <= UBound(NpcData) Then
@@ -5615,6 +5632,7 @@ Public Sub HandleNpcQuestListSend()
         End If
 
         estado = Reader.ReadInt8
+        Call ReadQuestRestrictions(questIndex)
 
         Repetible = QuestList(QuestIndex).Repetible = 1
         Set subelemento = FrmQuestInfo.ListViewQuest.ListItems.Add(, , QuestList(QuestIndex).nombre & IIf(Repetible, " (R)", ""))
@@ -6234,6 +6252,7 @@ Public Sub HandleObjQuestListSend()
     Dim subelemento    As ListItem
     FrmQuestInfo.ListView2.ListItems.Clear
     FrmQuestInfo.ListView1.ListItems.Clear
+    FrmQuestInfo.ListViewQuest.ListItems.Clear
     QuestIndex = Reader.ReadInt16
     FrmQuestInfo.titulo.Caption = QuestList(QuestIndex).nombre
     QuestList(QuestIndex).RequiredLevel = Reader.ReadInt8
@@ -6289,6 +6308,28 @@ Public Sub HandleObjQuestListSend()
         ReDim QuestList(QuestIndex).RewardOBJ(0)
     End If
     estado = Reader.ReadInt8
+    tmpByte = reader.ReadInt8 ' required classes
+    QuestList(questIndex).RequiredClassesCount = tmpByte
+    If tmpByte > 0 Then
+        ReDim QuestList(questIndex).RequiredClass(1 To tmpByte)
+        For i = 1 To tmpByte
+            QuestList(questIndex).RequiredClass(i) = reader.ReadInt8
+        Next i
+    Else
+        ReDim QuestList(questIndex).RequiredClass(0)
+    End If
+    QuestList(questIndex).LimitLevel = reader.ReadInt8
+    tmpByte = reader.ReadInt8 ' reward spells
+    QuestList(questIndex).RewardSkillCount = tmpByte
+    If tmpByte > 0 Then
+        ReDim QuestList(questIndex).RewardSkill(1 To tmpByte)
+        For i = 1 To tmpByte
+            QuestList(questIndex).RewardSkill(i) = reader.ReadInt16
+        Next i
+    Else
+        ReDim QuestList(questIndex).RewardSkill(0)
+    End If
+    Call ReadQuestRestrictions(questIndex)
     Repetible = QuestList(QuestIndex).Repetible = 1
     Set subelemento = FrmQuestInfo.ListViewQuest.ListItems.Add(, , QuestList(QuestIndex).nombre & IIf(Repetible, " (R)", ""))
     subelemento.SubItems(2) = QuestIndex
