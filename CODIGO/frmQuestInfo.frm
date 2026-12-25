@@ -563,12 +563,14 @@ Private Sub ListViewQuest_ItemClick(ByVal Item As MSComctlLib.ListItem)
             End If
             ' Si tiene quest previa requerida
             If .RequiredQuest <> 0 Then
-                requisitos = requisitos & JsonLanguage.Item("MENSAJE_QUEST_REQUERIDA") & QuestList(.RequiredQuest).nombre
+                requisitos = requisitos & JsonLanguage.Item("MENSAJE_QUEST_REQUERIDA") & QuestList(.RequiredQuest).nombre & vbCrLf
             End If
             ' Si tiene habilidad requerida
             If .RequiredSkill.SkillType > 0 Then
-                requisitos = requisitos & vbCrLf & SkillsNames(.RequiredSkill.SkillType) & ": " & .RequiredSkill.RequiredValue & vbCrLf
+                requisitos = requisitos & SkillsNames(.RequiredSkill.SkillType) & ": " & .RequiredSkill.RequiredValue & vbCrLf
             End If
+            ' Trabajador, facciones y NPCs a visitar
+            requisitos = requisitos & GetQuestRestrictionsText(questIndex)
             ' Si hay requisitos, agregamos el título
             If Len(requisitos) > 0 Then
                 finalDesc = finalDesc & vbCrLf & vbCrLf & JsonLanguage.Item("MENSAJE_QUEST_REQUISITOS") & vbCrLf & requisitos

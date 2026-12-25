@@ -142,7 +142,21 @@ Public Type tQuest
     RewardSkillCount As Integer
     RewardSkill() As Integer
     Repetible As Byte
+    OnlyWorkers As Boolean
+    permittedFactions As Integer
+    RequiredTargetNPCs As Byte
+    RequiredTargetNPC() As Integer
 End Type
+
+' Same values as e_QuestPermittedFactions in the server.
+Public Enum e_QuestPermittedFactions
+    QuestFactionCitizen = 1
+    QuestFactionRoyalArmy = 2
+    QuestFactionRoyalCouncil = 4
+    QuestFactionCriminal = 8
+    QuestFactionChaosLegion = 16
+    QuestFactionChaosCouncil = 32
+End Enum
 
 Public PosMap()         As Integer
 Public ObjData()        As ObjDatas
@@ -2037,13 +2051,66 @@ NpcIndexToLocalizedName_Err:
     Resume Next
 End Function
 
-
 Public Function GetQuestDescForUI(ByVal questIndex As Integer) As String
     If questIndex < LBound(QuestList) Or questIndex > UBound(QuestList) Then Exit Function
 
     GetQuestDescForUI = QuestList(questIndex).desc
 End Function
 
+Public Function GetQuestRestrictionsText(ByVal questIndex As Integer) As String
+    On Error GoTo GetQuestRestrictionsText_Err
+    Dim restrictionsText As String
+    Dim factionNames     As String
+    Dim targetPosition   As Long
+    Dim targetNpcIndex   As Integer
+    With QuestList(questIndex)
+        If .OnlyWorkers Then
+            restrictionsText = restrictionsText & JsonLanguage.Item("MENSAJE_QUEST_CLASE") & ListaClases(eClass.Trabajador) & vbCrLf
+        End If
+        factionNames = GetQuestFactionNames(.permittedFactions)
+        If LenB(factionNames) > 0 Then
+            restrictionsText = restrictionsText & JsonLanguage.Item("MENSAJE_QUEST_FACCION") & factionNames & vbCrLf
+        End If
+        For targetPosition = 1 To .RequiredTargetNPCs
+            targetNpcIndex = .RequiredTargetNPC(targetPosition)
+            If targetNpcIndex > 0 And targetNpcIndex <= UBound(NpcData) Then
+                restrictionsText = restrictionsText & JsonLanguage.Item("MENSAJE_QUEST_VISITAR") & NpcData(targetNpcIndex).name & vbCrLf
+            End If
+        Next targetPosition
+    End With
+    GetQuestRestrictionsText = restrictionsText
+    Exit Function
+GetQuestRestrictionsText_Err:
+    Call RegistrarError(Err.Number, Err.Description, "ModUtils.GetQuestRestrictionsText", Erl)
+End Function
+
+Private Function GetQuestFactionNames(ByVal permittedFactions As Integer) As String
+    On Error GoTo GetQuestFactionNames_Err
+    Dim factionNames As String
+    Dim legionName   As String
+    ' MENSAJE_LEGION is stored between brackets.
+    legionName = Replace(Replace(JsonLanguage.Item("MENSAJE_LEGION"), "[", vbNullString), "]", vbNullString)
+    Call AppendQuestFaction(factionNames, permittedFactions, QuestFactionCitizen, JsonLanguage.Item("MENSAJE_ESTADO_CIUDADANO"))
+    Call AppendQuestFaction(factionNames, permittedFactions, QuestFactionRoyalArmy, JsonLanguage.Item("MENSAJE_ESTADO_ARMADA"))
+    Call AppendQuestFaction(factionNames, permittedFactions, QuestFactionRoyalCouncil, JsonLanguage.Item("MENSAJE_ESTADO_CONSEJO_REAL"))
+    Call AppendQuestFaction(factionNames, permittedFactions, QuestFactionCriminal, JsonLanguage.Item("MENSAJE_ESTADO_CRIMINAL"))
+    Call AppendQuestFaction(factionNames, permittedFactions, QuestFactionChaosLegion, legionName)
+    Call AppendQuestFaction(factionNames, permittedFactions, QuestFactionChaosCouncil, JsonLanguage.Item("MENSAJE_ESTADO_CONSEJO_CAOS"))
+    GetQuestFactionNames = factionNames
+    Exit Function
+GetQuestFactionNames_Err:
+    Call RegistrarError(Err.Number, Err.Description, "ModUtils.GetQuestFactionNames", Erl)
+End Function
+
+Private Sub AppendQuestFaction(ByRef factionNames As String, ByVal permittedFactions As Integer, ByVal factionFlag As Integer, ByVal factionName As String)
+    On Error GoTo AppendQuestFaction_Err
+    If (permittedFactions And factionFlag) = 0 Then Exit Sub
+    If LenB(factionNames) > 0 Then factionNames = factionNames & ", "
+    factionNames = factionNames & factionName
+    Exit Sub
+AppendQuestFaction_Err:
+    Call RegistrarError(Err.Number, Err.Description, "ModUtils.AppendQuestFaction", Erl)
+End Sub
 
 Public Sub StopQuestDescAudio()
     Call ao20audio.StopAllWavsMatchingLabel(QUEST_DESC_AUDIO_LABEL)
